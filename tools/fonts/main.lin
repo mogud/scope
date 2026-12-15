@@ -1,0 +1,124 @@
+//! 仅重新生成字库时使用。用 GDI 将指定的私有字体烘焙为 64 级灰度 ASCII 字模。
+@file:Unsafe
+
+import std.fs
+
+@Extern("CreateCompatibleDC", lib: "gdi32")
+fun makeDC(dc: I64) -> I64
+
+@Extern("DeleteDC", lib: "gdi32")
+fun dropDC(dc: I64) -> I32
+
+@Extern("CreateFontW", lib: "gdi32")
+fun makeFont(height: I32, width: I32, escapement: I32, orientation: I32, weight: I32, italic: U32, underline: U32, strike: U32, charset: U32, precision: U32, clip: U32, quality: U32, pitch: U32, name: *U16) -> I64
+
+@Extern("AddFontResourceExW", lib: "gdi32")
+fun addFont(path: *U16, flags: U32, reserved: I64) -> I32
+
+@Extern("RemoveFontResourceExW", lib: "gdi32")
+fun removeFont(path: *U16, flags: U32, reserved: I64) -> I32
+
+@Extern("SelectObject", lib: "gdi32")
+fun chooseFont(dc: I64, font: I64) -> I64
+
+@Extern("DeleteObject", lib: "gdi32")
+fun drop(font: I64) -> I32
+
+@Extern("GetGlyphOutlineW", lib: "gdi32")
+fun glyph(dc: I64, c: U32, format: U32, metrics: *I32, size: U32, bits: *U8, mat: *I32) -> U32
+
+@Extern("GetTextFaceW", lib: "gdi32")
+fun face(dc: I64, n: I32, out: *U16) -> I32
+
+@Extern("GetLastError", lib: "kernel32")
+fun lastError() -> U32
+
+fun Wide(s: String, p: *U16) {
+	for i in 0..s.Len() {
+		p[i] = s.ByteAt(i) as U16
+	}
+	p[s.Len()] = 0
+}
+
+fun Bake(dc: I64, atlas: List[U8], index: I64, name: String, size: I64) -> Bool {
+	var family: Array[U16, 64] = Array.Zero()
+	Wide(name, family.AsPtr())
+	let font = makeFont(-size as I32, 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 4, 0, family.AsPtr())
+	if font == 0 { return false }
+	defer drop(font)
+	let previous = chooseFont(dc, font)
+	defer chooseFont(dc, previous)
+	var actual: Array[U16, 64] = Array.Zero()
+	_ = face(dc, 64, actual.AsPtr())
+	for i in 0..name.Len() + 1 {
+		if actual[i] != family[i] {
+			Println("wrong font: " + name)
+			return false
+		}
+	}
+	var mat: Array[I32, 4] = [65536, 0, 0, 65536]
+	var buf: Array[U8, 8192] = Array.Zero()
+	for c in 32..127 {
+		var gm: Array[I32, 5] = Array.Zero()
+		let n = glyph(dc, c as U32, if c == 32 { 0u32 } else { 6u32 }, gm.AsPtr(), 8192, buf.AsPtr(), mat.AsPtr())
+		if n > 8192 {
+			let err = lastError()
+			Println("glyph " + I64ToString(c) + " failed " + I64ToString(err as I64) + " w=" + I64ToString(gm[0] as I64))
+			return false
+		}
+		let w = if c == 32 { 0 } else { gm[0] as I64 }
+		let h = if c == 32 { 0 } else { gm[1] as I64 }
+		let stride = w + 3 & ~3
+		if w > 48 || h > 48 || h * stride > 8192 {
+			Println("size " + I64ToString(w) + " " + I64ToString(h))
+			return false
+		}
+		let key = (index * 95 + c - 32) * 8
+		let offset = atlas.Len()
+		atlas[key] = offset as U8
+		atlas[key + 1] = (offset >> 8) as U8
+		atlas[key + 2] = (offset >> 16) as U8
+		atlas[key + 3] = w as U8
+		atlas[key + 4] = h as U8
+		atlas[key + 5] = (gm[2] as I64 + 64) as U8
+		atlas[key + 6] = (gm[3] as I64 + 64) as U8
+		atlas[key + 7] = gm[4] as U8
+		for y in 0..h {
+			for x in 0..w {
+				let a = buf[y * stride + x]
+				if a > 64 {
+					Println("gray " + I64ToString(c) + " " + I64ToString(a as I64))
+					return false
+				}
+				atlas.Push(a)
+			}
+		}
+	}
+	Println(name + " " + I64ToString(size) + "px / " + I64ToString(atlas.Len()) + " bytes")
+	true
+}
+
+pub fun Main() -> I64 {
+	var sans: Array[U16, 160] = Array.Zero()
+	var mono: Array[U16, 160] = Array.Zero()
+	Wide(".lin/tmp/fonts/IBMPlexSans-SemiBold.ttf", sans.AsPtr())
+	Wide(".lin/tmp/fonts/IBMPlexMono-SemiBold.ttf", mono.AsPtr())
+	if addFont(sans.AsPtr(), 16, 0) < 1 { return 1 }
+	defer removeFont(sans.AsPtr(), 16, 0)
+	if addFont(mono.AsPtr(), 16, 0) < 1 { return 1 }
+	defer removeFont(mono.AsPtr(), 16, 0)
+	let dc = makeDC(0)
+	if dc == 0 { return 2 }
+	defer dropDC(dc)
+	let atlas: List[U8] = []
+	for _ in 0..5 * 95 * 8 {
+		atlas.Push(0)
+	}
+	if !Bake(dc, atlas, 0, "IBM Plex Sans SmBld", 13) { return 3 }
+	if !Bake(dc, atlas, 1, "IBM Plex Sans SmBld", 15) { return 3 }
+	if !Bake(dc, atlas, 2, "IBM Plex Sans SmBld", 21) { return 3 }
+	if !Bake(dc, atlas, 3, "IBM Plex Mono SmBld", 15) { return 3 }
+	if !Bake(dc, atlas, 4, "IBM Plex Mono SmBld", 27) { return 3 }
+	if !fs.WriteBytes("src/lcd/instrument.atlas", atlas) { return 4 }
+	0
+}

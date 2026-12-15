@@ -1,0 +1,10 @@
+.lin/
+*.exe
+*.elf
+*.bin
+*.hex
+*.uf2
+*.ppm
+*.out
+*.wasm
+*.zip

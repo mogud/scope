@@ -1,0 +1,46 @@
+//! virt 单核机器定时器。mtime 以 10 MHz 计数，低功耗等待下一次采集。
+@file:NoGC
+@file:Unsafe
+
+import core.arch
+
+const TIMER: I64 = 0x0200bff8
+const COMPARE: I64 = 0x02004000
+
+internal fun Clock() -> I64 {
+	for true {
+		let hi = VolatileRead((TIMER + 4) as *U32)
+		let lo = VolatileRead(TIMER as *U32)
+		if hi == VolatileRead((TIMER + 4) as *U32) {
+			return hi as I64 << 32 | lo as I64
+		}
+	}
+	0
+}
+
+@Interrupt("default")
+fun OnTimer() {
+	VolatileWrite((COMPARE + 4) as *U32, 0xffffffffu32)
+}
+
+internal fun Init() {
+	arch.DisableIrq()
+	// li t0, 128 / csrs mie, t0，开启 MTIE。Lin 的内联汇编只提供部分 CSR 助记符。
+	asm(".word 0x08000293, 0x3042a073", "memory")
+}
+
+internal fun WaitFrame(start: I64, hold: Bool) {
+	let now = Clock()
+	let period = if hold { 333333 } else { 166667 }
+	let planned = start + period
+	let deadline = if planned > now + 10000 { planned } else { now + 10000 }
+	VolatileWrite((COMPARE + 4) as *U32, 0xffffffffu32)
+	VolatileWrite(COMPARE as *U32, deadline as U32)
+	VolatileWrite((COMPARE + 4) as *U32, (deadline >> 32) as U32)
+	arch.Fence()
+	// WFI 只需要本地 MTIE。唤醒后打开全局中断，避免在 WFI 前提前消费事件。
+	arch.Wfi()
+	arch.EnableIrq()
+	arch.Nop()
+	arch.DisableIrq()
+}

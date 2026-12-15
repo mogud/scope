@@ -1,0 +1,103 @@
+//! 让模拟器执行真正的固件，检查 UART、显存和中断，不在测试中复制信号算法。
+@file:When(BuildTarget.IS_TEST)
+
+import std.testing
+import std.strings
+import rv32.src.machine
+
+fun Start(t: ^testing.Test) -> ^machine.Board {
+	let b = machine.New()
+	t.Assert(machine.Boot(b, FIRMWARE), b.reason)
+	b
+}
+
+fun Frame(t: ^testing.Test, b: ^machine.Board, keys: String) -> String {
+	for i in 0..keys.Len() {
+		machine.Send(b, keys.ByteAt(i))
+	}
+	let frames = b.frames
+	if b.status == machine.SLEEP {
+		t.Assert(machine.SkipIdle(b), "timer was not armed")
+	}
+	_ = machine.Run(b, 200000000)
+	t.Assert(b.status == machine.SLEEP, b.reason)
+	t.Equal(b.frames, frames + 1)
+	t.Equal(b.trapCount, frames)
+	machine.Drain(b)
+}
+
+fun Fingerprint(b: ^machine.Board) -> I64 {
+	var value = 17
+	for y in 0..200 {
+		for x in 0..341 {
+			value = value * 31 + machine.Pixel(b, x * 3, y * 3) & 0xffffffff
+		}
+	}
+	value
+}
+
+@Test
+fun BootAndHold(t: ^testing.Test) {
+	let b = Start(t)
+	defer machine.Dispose(b)
+	let line = Frame(t, b, "")
+	t.Assert(line.Contains("LinScope | RV32IM"))
+	t.Assert(line.Contains("source=1 input=800 ch=1 hz=800 mVpp=2719 rms=988"))
+	t.Equal(machine.Width(b), 1024)
+	t.Equal(machine.Height(b), 600)
+	t.Equal(machine.Stride(b), 4096)
+	t.Equal(machine.FrameAddress(b), 0x80100000)
+	let initial = Fingerprint(b)
+	_ = Frame(t, b, "")
+	t.Assert(Fingerprint(b) != initial)
+	t.Assert(Frame(t, b, " ").Contains("hold=1"))
+	let frozen = Fingerprint(b)
+	t.Equal(Frame(t, b, ""), "")
+	t.Equal(Fingerprint(b), frozen)
+	t.Assert(Frame(t, b, " ").Contains("hold=0"))
+	t.Assert(Fingerprint(b) != frozen)
+}
+
+@Test
+fun SignalsAndSpectrum(t: ^testing.Test) {
+	let b = Start(t)
+	defer machine.Dispose(b)
+	t.Assert(Frame(t, b, "2++").Contains("source=2 input=900 ch=1 hz=900"))
+	t.Assert(Frame(t, b, "3-").Contains("source=3 input=850 ch=1 hz=850"))
+	t.Assert(Frame(t, b, "c").Contains("ch=2 hz=1700"))
+	t.Assert(Frame(t, b, "r4").Contains("source=4 input=0 ch=1 hz=0"))
+	t.Assert(Frame(t, b, "1++++++++++++++++++++").Contains("input=1800 ch=1 hz=1800"))
+	t.Assert(Frame(t, b, "r").Contains("source=1 input=800 ch=1 hz=800"))
+}
+
+@Test
+fun PointerAndFraming(t: ^testing.Test) {
+	let b = Start(t)
+	defer machine.Dispose(b)
+	_ = Frame(t, b, "h")
+	let original = Fingerprint(b)
+	_ = Frame(t, b, "\x1b[<0;301;")
+	t.Equal(Fingerprint(b), original)
+	t.Assert(Frame(t, b, "571M").Contains("source=3 input=800 ch=1 hz=800"))
+	t.Assert(Frame(t, b, "\x1b[<0;984;80M").Contains("ch=2 hz=1600"))
+	let settings = Frame(t, b, "\x1b[<0;882;355M\x1b[<0;985;429M\x1b[<0;812;490M")
+	t.Assert(settings.Contains("edge=1 us/div=1000 mV/div=250"))
+	t.Assert(Frame(t, b, "\x1b[<0;791;566M").Contains("hold=1"))
+	let state = Fingerprint(b)
+	_ = Frame(t, b, "\x1b[<0;0;0M\x1b[<0;1280;900M")
+	t.Equal(Fingerprint(b), state)
+}
+
+@Test
+fun ControlsAndDemo(t: ^testing.Test) {
+	let b = Start(t)
+	defer machine.Dispose(b)
+	t.Assert(Frame(t, b, "ttzgh").Contains("edge=2 us/div=1000 mV/div=1000 hold=1"))
+	t.Assert(Frame(t, b, "T[.").Contains("edge=0 us/div=500 mV/div=2000 hold=1"))
+	t.Assert(Frame(t, b, "D").Contains("hold=0 demo=1"))
+	for _ in 0..23 {
+		_ = Frame(t, b, "")
+	}
+	t.Assert(Frame(t, b, "").Contains("source=2 input=600 ch=1 hz=600"))
+	t.Assert(Frame(t, b, "1").Contains("demo=0"))
+}

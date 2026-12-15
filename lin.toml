@@ -1,0 +1,12 @@
+[package]
+name = "scope"
+version = "0.1.0"
+entry = "src"
+bare = true
+unsafe = true
+
+[memory]
+flash_origin = 0x80000000
+flash_size = "512K"
+ram_origin = 0x80080000
+ram_size = "512K"

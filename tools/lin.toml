@@ -1,0 +1,4 @@
+[package]
+name = "scopefonts"
+version = "0.1.0"
+entry = "fonts"

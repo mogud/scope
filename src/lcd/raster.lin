@@ -1,0 +1,86 @@
+//! XRGB8888 像素与裁剪过的色块。常用矩形逐行填充，避免在每个像素上做除法。
+@file:NoGC
+@file:Unsafe
+
+import src.board
+
+internal fun Min(a: I64, b: I64) -> I64 {
+	if a < b {
+		a
+	} else {
+		b
+	}
+}
+
+internal fun Max(a: I64, b: I64) -> I64 {
+	if a > b {
+		a
+	} else {
+		b
+	}
+}
+
+internal fun Abs(a: I64) -> I64 {
+	if a < 0 {
+		-a
+	} else {
+		a
+	}
+}
+
+internal fun Clamp(v: I64, lo: I64, hi: I64) -> I64 {
+	Min(hi, Max(lo, v))
+}
+
+internal fun Rect(x: I64, y: I64, w: I64, h: I64, c: I64) {
+	asm("", "memory")
+
+	let left = Max(0, x)
+	let right = Min(board.WIDTH, x + w)
+	let top = Max(0, y)
+	let bottom = Min(board.HEIGHT, y + h)
+	if left >= right || top >= bottom { return }
+	let word = c as U32
+	for row in top..bottom {
+		var p = (board.FB + ((row << 10) + left) * 4) as *U32
+		var leftInRow = (right - left) as I32
+		for leftInRow >= 8i32 {
+			p[0] = word
+			p[1] = word
+			p[2] = word
+			p[3] = word
+			p[4] = word
+			p[5] = word
+			p[6] = word
+			p[7] = word
+			p = p + 8
+			leftInRow -= 8i32
+		}
+		for leftInRow > 0i32 {
+			*p = word
+			p = p + 1
+			leftInRow -= 1i32
+		}
+	}
+}
+
+internal fun Mix(bg: I64, fg: I64, coverage: I64) -> I64 {
+	asm("", "memory")
+
+	let inv = 64 - coverage
+	let rb = (bg & 0xff00ff) * inv + (fg & 0xff00ff) * coverage >> 6
+	let g = (bg & 0x00ff00) * inv + (fg & 0x00ff00) * coverage >> 6
+	rb & 0xff00ff | g & 0x00ff00
+}
+
+internal fun Blend(x: I64, y: I64, c: I64, a: I64) {
+	asm("", "memory")
+
+	if x < 0 || x >= board.WIDTH || y < 0 || y >= board.HEIGHT || a <= 0 { return }
+	let p = board.FB as *U32 + ((y << 10) + x)
+	if a >= 64 {
+		*p = c as U32
+	} else {
+		*p = Mix(*p as I64, c, a) as U32
+	}
+}

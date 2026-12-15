@@ -1,0 +1,75 @@
+//! 显示无分配十进制定点数，保留指定小数位。返回末尾的 x 坐标。
+@file:NoGC
+@file:Unsafe
+
+internal fun Number(x: I64, y: I64, value: I64, places: I64, font: I64, color: I64) -> I64 {
+	asm("", "memory")
+
+	var n = Abs(value)
+	var digits: Array[U8, 20] = Array.Zero()
+	var len = 0
+	for n > 0 || len <= places {
+		digits[len] = (48 + n % 10) as U8
+		n = n / 10
+		len += 1
+	}
+	var px = x
+	if value < 0 {
+		px += Glyph(px, y, 45, font, color)
+	}
+	for len > 0 {
+		if len == places {
+			px += Glyph(px, y, 46, font, color)
+		}
+		len -= 1
+		px += Glyph(px, y, digits[len] as I64, font, color)
+	}
+	px
+}
+
+internal fun Round(x: I64, y: I64, w: I64, h: I64, r: I64, color: I64) {
+	asm("", "memory")
+
+	let radius = Min(r, Min(w >> 1, h >> 1))
+	Rect(x, y + radius, w, h - 2 * radius, color)
+	for i in 0..radius {
+		let cy = 2 * (radius - i) - 1
+		var pad = 0
+		for pad < radius {
+			let cx = 2 * (radius - pad) - 1
+			if cx * cx + cy * cy <= radius * radius * 4 { break }
+			pad += 1
+		}
+		Rect(x + pad, y + i, w - pad * 2, 1, color)
+		Rect(x + pad, y + h - i - 1, w - pad * 2, 1, color)
+	}
+}
+
+internal fun Dot(x: I64, y: I64, r: I64, color: I64) {
+	asm("", "memory")
+
+	Round(x - r, y - r, r * 2 + 1, r * 2 + 1, r + 1, color)
+}
+
+internal fun Rule(x: I64, y: I64, w: I64, color: I64) {
+	asm("", "memory")
+	Rect(x, y, w, 1, color)
+}
+
+internal fun Segment(x: I64, y: I64, xx: I64, yy: I64, thick: I64, color: I64) {
+	asm("", "memory")
+
+	let dx = xx - x
+	let dy = yy - y
+	let steps = Max(Abs(dx), Abs(dy))
+	if steps == 0 { return }
+	let sx = (dx << 12) / steps
+	let sy = (dy << 12) / steps
+	var px = (x << 12) + 2048
+	var py = (y << 12) + 2048
+	for _ in 0..steps + 1 {
+		Rect(px >> 12, py >> 12, thick, thick, color)
+		px += sx
+		py += sy
+	}
+}

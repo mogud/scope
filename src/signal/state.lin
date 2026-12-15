@@ -1,0 +1,77 @@
+//! 以 mV 为基本单位。信号源和采样通道均在客机内，没有与桌面应用共享的状态。
+@file:NoGC
+@file:Unsafe
+
+internal const SAMPLES: I64 = 1024
+internal const RATE: I64 = 51200
+const BIN: I64 = RATE / SAMPLES
+internal const SINE: I64 = 0
+internal const PULSE: I64 = 1
+internal const TRIANGLE: I64 = 2
+internal const NOISE: I64 = 3
+
+internal struct State {
+	internal source: I64 = 0
+	internal bin: I64 = 16
+	internal channel: I64 = 0
+	internal edge: I64 = 0
+	internal scale: I64 = 2
+	internal gain: I64 = 1
+	internal tick: I64 = 0
+	internal hold: Bool = false
+	internal demo: Bool = false
+	internal preset: I64 = 0
+	internal trigger: I64 = 0
+	internal locked: Bool = false
+	internal peak: I64 = 0
+	internal peakDb: I64 = 0
+	internal vpp: I64 = 0
+	internal rms: I64 = 0
+	internal refresh: Bool = true
+	internal acquire: Bool = true
+}
+
+// 首个 0 V 交点，以 Q16 采样序号保存亚采样精度。
+
+internal fun Frequency(bin: I64) -> I64 {
+	bin * BIN
+}
+
+internal fun Timebase(index: I64) -> I64 {
+	125 << index
+}
+
+internal fun Division(index: I64) -> I64 {
+	250 << index
+}
+
+const LUT: I64 = 0x80600000
+internal const A: I64 = 0x80601000
+internal const B: I64 = 0x80602000
+const RE: I64 = 0x80603000
+const IM: I64 = 0x80604000
+internal const DB: I64 = 0x80605000
+const REVERSE: I64 = 0x80606000
+
+// 一页一个 1024 元素的 I32 数组。频域运算使用 I64 中间值。
+
+internal fun Init() {
+	let lut = LUT as *I32
+	let reverse = REVERSE as *I32
+	var c = 1073741824
+	var s = 0
+	for i in 0..SAMPLES {
+		lut[i] = (s + 16384 >> 15) as I32
+		// 旋转 2 pi/1024，Q30 常量，表内为 Q15。
+		let next = c * 1073721611 - s * 6588356 + 536870912 >> 30
+		s = s * 1073721611 + c * 6588356 + 536870912 >> 30
+		c = next
+		var v = i
+		var j = 0
+		for _ in 0..10 {
+			j = j << 1 | v & 1
+			v = v >> 1
+		}
+		reverse[i] = j as I32
+	}
+}

@@ -1,0 +1,109 @@
+//! 顶栏、图例、频谱标题与静态图标。数字全部由固件根据采集参数绘制。
+@file:NoGC
+@file:Unsafe
+
+import src.lcd
+import src.signal
+
+fun Logo() {
+	lcd.Round(18, 12, 31, 31, 8, MINT)
+	let dark = 0x103238
+	lcd.Rule(22, 28, 5, dark)
+	lcd.Segment(26, 28, 30, 20, 2, dark)
+	lcd.Segment(30, 20, 35, 34, 2, dark)
+	lcd.Segment(35, 34, 39, 25, 2, dark)
+	lcd.Segment(39, 25, 40, 28, 2, dark)
+	lcd.Rect(40, 28, 5, 2, dark)
+	lcd.Text(60, 35, "LinScope", lcd.TITLE, WHITE)
+	lcd.Round(157, 16, 66, 23, 5, 0x22384d)
+	lcd.Center(190, 32, "RV32IM", lcd.SMALL, 0xa6c8e6)
+	lcd.Rect(243, 16, 1, 23, 0x344557)
+}
+
+fun Header() {
+	Logo()
+	lcd.Text(377, 33, "51.2", lcd.MONO, WHITE)
+	lcd.Text(419, 33, "kSa/s", lcd.UI, SOFT)
+	lcd.Rect(475, 20, 1, 15, 0x3b4d61)
+	lcd.Text(498, 33, "1024", lcd.MONO, WHITE)
+	lcd.Text(540, 33, "pts", lcd.UI, SOFT)
+	lcd.Rect(582, 20, 1, 15, 0x3b4d61)
+	lcd.Dot(608, 27, 3, BLUE)
+	lcd.Text(621, 33, "Virtual ADC", lcd.UI, SOFT)
+	lcd.Text(802, 33, "BARE METAL", lcd.SMALL, MUTED)
+	lcd.Rect(905, 16, 1, 23, 0x344557)
+	lcd.Text(926, 33, "Lin 0.9.1", lcd.MONO, WHITE)
+	lcd.Text(20, 417, "Spectrum", lcd.UI, WHITE)
+	lcd.Round(101, 400, 39, 22, 4, 0x14394d)
+	lcd.Center(120, 416, "FFT", lcd.SMALL, BLUE)
+	lcd.Text(217, 416, "Hann", lcd.SMALL, SOFT)
+	lcd.Dot(258, 412, 1, MUTED)
+	lcd.Text(269, 416, "50 Hz/bin", lcd.SMALL, SOFT)
+	lcd.Dot(338, 412, 1, MUTED)
+	lcd.Text(350, 416, "dBFS", lcd.SMALL, SOFT)
+}
+
+fun Status(hold: Bool) {
+	asm("", "memory")
+
+	let c = if hold { AMBER } else { MINT }
+	lcd.Round(264, 13, 85, 29, 14, if hold { 0x473522 } else { 0x103b36 })
+	lcd.Dot(281, 27, 4, c)
+	lcd.Text(294, 32, if hold { "HOLD" } else { "RUN" }, lcd.UI, c)
+}
+
+fun Label(x: I64, y: I64, ch: I64) {
+	asm("", "memory")
+
+	let c = Channel(ch)
+	lcd.Round(x, y, 47, 21, 5, if ch == 0 { 0x133732 } else { 0x3c3023 })
+	lcd.Center(x + 23, y + 15, if ch == 0 { "CH1" } else { "CH2" }, lcd.SMALL, c)
+}
+
+fun Voltage(x: I64, y: I64, index: I64, c: I64) {
+	asm("", "memory")
+
+	let value = signal.Division(index)
+	if value < 1000 {
+		let end = lcd.Number(x, y, value, 0, lcd.MONO, c)
+		lcd.Text(end + 5, y, "mV/div", lcd.UI, SOFT)
+	} else {
+		let end = lcd.Number(x, y, value / 1000, 0, lcd.MONO, c)
+		lcd.Text(end + 5, y, "V/div", lcd.UI, SOFT)
+	}
+}
+
+fun Time(x: I64, y: I64, index: I64) {
+	asm("", "memory")
+
+	let value = signal.Timebase(index)
+	if value < 1000 {
+		let end = lcd.Number(x, y, value, 0, lcd.MONO, WHITE)
+		lcd.Text(end + 5, y, "us/div", lcd.UI, SOFT)
+	} else {
+		let end = lcd.Number(x, y, value / 1000, 0, lcd.MONO, WHITE)
+		lcd.Text(end + 5, y, "ms/div", lcd.UI, SOFT)
+	}
+}
+
+fun Legend(var s: signal.State) {
+	asm("", "memory")
+
+	lcd.Rect(16, 61, 750, 33, BG)
+	Label(20, 66, 0)
+	Voltage(78, 82, s.gain, MINT)
+	Label(191, 66, 1)
+	Voltage(249, 82, s.gain, AMBER)
+	lcd.Rect(363, 70, 1, 14, RIM)
+	lcd.Text(384, 82, "Trigger", lcd.UI, MUTED)
+	lcd.Text(446, 82, if s.edge == 2 { "Free run" } else { "CH1   0 V" }, lcd.UI, if s.edge == 2 { WHITE } else { MINT })
+	lcd.Segment(642, 73, 638, 77, 1, SOFT)
+	lcd.Segment(638, 77, 642, 81, 1, SOFT)
+	lcd.Rule(638, 77, 21, SOFT)
+	lcd.Segment(654, 73, 658, 77, 1, SOFT)
+	lcd.Segment(658, 77, 654, 81, 1, SOFT)
+	Time(670, 82, s.scale)
+	Markers(s.gain, s.locked)
+	TimeLabels(s.scale)
+	Label(151, 401, s.channel)
+}

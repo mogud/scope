@@ -1,0 +1,67 @@
+//! 只读字模。每个条目 8 字节，依次为偏移、宽高、原点和进位。
+@file:NoGC
+@file:Unsafe
+
+internal const SMALL: I64 = 0
+internal const UI: I64 = 1
+internal const TITLE: I64 = 2
+internal const MONO: I64 = 3
+internal const BIG: I64 = 4
+
+fun Key(c: I64, font: I64) -> I64 {
+	let code = if c >= 32 && c < 127 { c } else { 63 }
+	(font * 95 + code - 32) * 8
+}
+
+internal fun Width(s: String, font: I64) -> I64 {
+	asm("", "memory")
+
+	let atlas = ATLAS
+	var w = 0
+	for i in 0..s.Len() {
+		w += atlas[Key(s.ByteAt(i) as I64, font) + 7] as I64
+	}
+	w
+}
+
+internal fun Glyph(x: I64, y: I64, c: I64, font: I64, color: I64) -> I64 {
+	asm("", "memory")
+
+	let atlas = ATLAS
+	let k = Key(c, font)
+	let data = atlas[k] as I64 | atlas[k + 1] as I64 << 8 | atlas[k + 2] as I64 << 16
+	let width = atlas[k + 3] as I64
+	let height = atlas[k + 4] as I64
+	let px = x + atlas[k + 5] as I64 - 64
+	let py = y - atlas[k + 6] as I64 + 64
+	for j in 0..height {
+		for i in 0..width {
+			let a = atlas[data + j * width + i] as I64
+			if a > 0 {
+				Blend(px + i, py + j, color, a)
+			}
+		}
+	}
+	atlas[k + 7] as I64
+}
+
+internal fun Text(x: I64, y: I64, s: String, font: I64, color: I64) {
+	asm("", "memory")
+
+	var cx = x
+	for i in 0..s.Len() {
+		cx += Glyph(cx, y, s.ByteAt(i) as I64, font, color)
+	}
+}
+
+internal fun Right(x: I64, y: I64, s: String, font: I64, color: I64) {
+	asm("", "memory")
+
+	Text(x - Width(s, font), y, s, font, color)
+}
+
+internal fun Center(x: I64, y: I64, s: String, font: I64, color: I64) {
+	asm("", "memory")
+
+	Text(x - (Width(s, font) >> 1), y, s, font, color)
+}

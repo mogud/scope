@@ -1,0 +1,3 @@
+//! 由 just build 从独立的裸机工程复制到同目录，编译时嵌入。
+@Embed("scope.elf")
+const FIRMWARE: String

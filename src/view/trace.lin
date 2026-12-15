@@ -1,0 +1,125 @@
+//! 波形按像素列插值。每列记录上次覆盖的上下界，下一帧只恢复这些像素。
+@file:NoGC
+@file:Unsafe
+
+import src.board
+import src.signal
+import src.lcd
+
+fun Erase() {
+	asm("", "memory")
+	let screen = board.FB as *U32
+	let cache = BACKING as *U32
+	for ch in 0..2 {
+		let dirty = if ch == 0 { OLD_A } else { OLD_B } as *I32
+		for x in 0..701 {
+			let span = dirty[x]
+			var pos = ((span & 1023i32) << 10i32) + (x + LEFT) as I32
+			let end = span >> 10i32 << 10i32
+			for pos < end {
+				screen[pos as I64] = cache[pos as I64]
+				pos += 1024i32
+			}
+		}
+	}
+}
+
+// Q4 像素坐标，列内循环只做 32 位运算。
+fun Stroke(screen: *U32, colors: *U32, lo: I32, hi: I32, top: I32, end: I32, xx: I32) {
+	asm("", "memory")
+	var radius = hi - lo >> 3i32
+	if radius > 12i32 {
+		radius = 12i32
+	}
+	var pos = (top << 10i32) + xx
+	var v = top << 4i32
+	let limit = end << 4i32
+	for v < limit {
+		let gap = if v < lo {
+			lo - v
+		} else if v > hi {
+			v - hi
+		} else {
+			0i32
+		}
+		let dist = if gap > radius { gap - radius } else { 0i32 }
+		if dist < 96i32 && (dist < 24i32 || screen[pos as I64] == GLASS as U32) {
+			screen[pos as I64] = colors[dist as I64]
+		}
+		v += 16i32
+		pos += 1024i32
+	}
+}
+
+fun Plot(ch: I64, at: I64, stride: I64, mul: I64) {
+	asm("", "memory")
+	let screen = board.FB as *U32
+	let data = if ch == 0 { signal.A } else { signal.B } as *I32
+	let dirty = if ch == 0 { OLD_A } else { OLD_B } as *I32
+	let colors = (PALETTE + ch * 512) as *U32
+	var phase = at as I32
+	var prev = 0i32
+	for x in 0..701 {
+		let index = phase >> 16i32 & 1023i32
+		let a = data[index as I64]
+		let b = data[(index + 1i32 & 1023i32) as I64]
+		let volts = a + ((b - a) * (phase & 65535i32) >> 16i32)
+		let y = (CENTER * 16) as I32 - (volts * mul as I32 >> 16i32)
+		if x == 0 {
+			prev = y
+		}
+		let lo = if prev < y { prev } else { y }
+		let hi = if prev > y { prev } else { y }
+		let top = lcd.Clamp((lo as I64 >> 4) - 5, TOP, BOTTOM) as I32
+		let end = lcd.Clamp((hi as I64 >> 4) + 7, TOP + 1, BOTTOM + 1) as I32
+		dirty[x] = top | end << 10i32
+		Stroke(screen, colors, lo, hi, top, end, (LEFT + x) as I32)
+		prev = y
+		phase += stride as I32
+	}
+}
+
+fun Spectrum() {
+	let data = signal.DB as *I32
+	let previous = HISTORY as *I32
+	let colors = (PALETTE + 1024) as *U32
+	let screen = board.FB as *U32
+	for i in 0..128 {
+		let old = previous[i] as I64
+		let h = lcd.Clamp((data[i + 1] as I64 * 3 >> 2) + GRAPH_H, 1, GRAPH_H)
+		if h == old { continue }
+		previous[i] = h as I32
+		let x = LEFT + 1 + (i * 700 >> 7)
+		let start = if old < h && old > 0 { old } else { 1 }
+		let end = if old > h { old } else { h }
+		for j in start..end + 1 {
+			let addr = (FLOOR - j << 10) + x
+			var c = if j > h {
+				if j == 24 || j == 48 {
+					RIM as U32
+				} else {
+					GLASS as U32
+				}
+			} else {
+				colors[j]
+			}
+			if j == h {
+				c = if h > 39 { MINT as U32 } else { 0x64bef0u32 }
+			}
+			screen[addr] = c
+			screen[addr + 1] = c
+			screen[addr + 2] = c
+			screen[addr + 3] = c
+		}
+	}
+}
+
+internal fun Traces(var s: signal.State) {
+	let stride = (64 << s.scale << 16) / 700
+	let at = s.trigger - 140 * stride
+	let mul = (512 << 16) / signal.Division(s.gain)
+	Erase()
+	Plot(1, at, stride, mul)
+	Plot(0, at, stride, mul)
+	Spectrum()
+}

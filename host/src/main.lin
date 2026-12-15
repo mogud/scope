@@ -1,0 +1,5 @@
+import rv32.src.host
+
+pub fun Main() -> I64 {
+	host.Launch(FIRMWARE, "LinScope  ·  RV32IM")
+}

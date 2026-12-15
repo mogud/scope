@@ -1,0 +1,154 @@
+//! 面板输入与真实设备一样由固件解释。改变显示设置不会丢弃 HOLD 时的采样。
+@file:NoGC
+@file:Unsafe
+
+import src.signal
+
+fun SetSource(var s: signal.State, v: I64) {
+	asm("", "memory")
+
+	s.source = v
+	s.hold = false
+	s.acquire = true
+}
+
+fun Nudge(var s: signal.State, delta: I64) {
+	asm("", "memory")
+
+	if s.source == signal.NOISE { return }
+	let bin = s.bin + delta
+	if bin >= 8 && bin <= 60 {
+		s.bin = bin
+		s.hold = false
+		s.acquire = true
+	}
+}
+
+fun Adjust(var s: signal.State, time: Bool, delta: I64) {
+	asm("", "memory")
+
+	if time {
+		let n = s.scale + delta
+		if n >= 0 && n <= 4 {
+			s.scale = n
+		}
+	} else {
+		let n = s.gain + delta
+		if n >= 0 && n <= 3 {
+			s.gain = n
+		}
+	}
+}
+
+internal fun Key(var s: signal.State, code: I64) {
+	asm("", "memory")
+
+	let k = if code >= b'A' as I64 && code <= b'Z' as I64 { code + 32 } else { code }
+	if k == b'd' as I64 {
+		s.demo = !s.demo
+		s.preset = 0
+		s.hold = false
+		s.refresh = true
+		return
+	}
+	if k >= b'1' as I64 && k <= b'4' as I64 {
+		SetSource(var s, k - b'1' as I64)
+	} else if k == b' ' as I64 {
+		s.hold = !s.hold
+	} else if k == b'h' as I64 {
+		s.hold = true
+	} else if k == b'c' as I64 {
+		s.channel = 1 - s.channel
+	} else if k == b'+' as I64 || k == b'=' as I64 {
+		Nudge(var s, 1)
+	} else if k == b'-' as I64 {
+		Nudge(var s, -1)
+	} else if k == b't' as I64 {
+		s.edge = if s.edge == 2 { 0 } else { s.edge + 1 }
+	} else if k == b'z' as I64 {
+		s.scale = if s.scale == 4 { 0 } else { s.scale + 1 }
+	} else if k == b'g' as I64 {
+		s.gain = s.gain + 1 & 3
+	} else if k == b'[' as I64 || k == b']' as I64 {
+		Adjust(var s, true, if k == b'[' as I64 { -1 } else { 1 })
+	} else if k == b',' as I64 || k == b'.' as I64 {
+		Adjust(var s, false, if k == b',' as I64 { -1 } else { 1 })
+	} else if k == b'r' as I64 {
+		s = signal.State{}
+	} else {
+		return
+	}
+	s.demo = false
+	s.refresh = true
+}
+
+fun Pointer(var s: signal.State, x: I64, y: I64) {
+	asm("", "memory")
+
+	if y >= 550 && y < 589 {
+		if x >= 15 && x < 487 {
+			let slot = (x - 15) / 118
+			if x - 15 - slot * 118 < 112 {
+				Key(var s, b'1' as I64 + slot)
+			}
+		} else if x >= 515 && x < 548 {
+			Key(var s, b'-' as I64)
+		} else if x >= 690 && x < 722 {
+			Key(var s, b'+' as I64)
+		} else if x >= 756 && x < 891 {
+			Key(var s, b' ' as I64)
+		} else if x >= 900 && x < 1008 {
+			Key(var s, b'd' as I64)
+		}
+		return
+	}
+	if y >= 13 && y < 42 && x >= 264 && x < 349 {
+		Key(var s, b' ' as I64)
+		return
+	}
+	if y >= 64 && y < 94 && x < 365 {
+		if x >= 20 && x <= 165 {
+			s.channel = 0
+		} else if x >= 190 && x <= 350 {
+			s.channel = 1
+		} else {
+			return
+		}
+	} else if y >= 68 && y <= 94 && x >= 880 && x < 1004 {
+		if x < 906 {
+			Key(var s, b'c' as I64)
+			return
+		}
+		s.channel = if x < 956 { 0 } else { 1 }
+	} else if x >= 800 && x < 1004 {
+		if y >= 345 && y < 372 {
+			s.edge = (x - 800) / 69
+		} else if y >= 412 && y < 445 {
+			if x < 832 || x >= 972 {
+				Adjust(var s, true, if x < 832 { -1 } else { 1 })
+			} else {
+				Key(var s, b'z' as I64)
+			}
+		} else if y >= 480 && y < 513 {
+			if x < 832 || x >= 972 {
+				Adjust(var s, false, if x < 832 { -1 } else { 1 })
+			} else {
+				Key(var s, b'g' as I64)
+			}
+		} else if x >= 980 && y >= 319 && y < 340 {
+			Key(var s, b't' as I64)
+		} else if x >= 980 && y >= 387 && y < 407 {
+			Key(var s, b'z' as I64)
+		} else if x >= 980 && y >= 455 && y < 475 {
+			Key(var s, b'g' as I64)
+		} else {
+			return
+		}
+	} else if y >= 400 && y < 424 && x >= 151 && x < 198 {
+		Key(var s, b'c' as I64)
+	} else {
+		return
+	}
+	s.refresh = true
+	s.demo = false
+}

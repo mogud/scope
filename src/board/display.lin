@@ -1,0 +1,78 @@
+//! ramfb 配置走 virt 的 fw_cfg DMA 接口。选择器由固件查询文件目录取得。
+@file:NoGC
+@file:Unsafe
+
+import core.arch
+
+internal const FB: I64 = 0x80100000
+internal const WIDTH: I64 = 1024
+internal const HEIGHT: I64 = 600
+const CFG: I64 = 0x807f0000
+const DESC: I64 = 0x807f0100
+const PORT: I64 = 0x10100000
+const FILE: String = "etc/ramfb"
+
+fun NextByte() -> I64 {
+	VolatileRead(PORT as *U8) as I64
+}
+
+fun NextWord(n: I64) -> I64 {
+	var value = 0
+	for _ in 0..n {
+		value = value * 256 + NextByte()
+	}
+	value
+}
+
+internal fun Find() -> I64 {
+	VolatileWrite((PORT + 8) as *U16, 0x1900 as U16)
+	let count = NextWord(4)
+	if count > 4096 { return 0 }
+	for _ in 0..count {
+		let size = NextWord(4)
+		let selector = NextWord(2)
+		_ = NextWord(2)
+		var ok = size == 28
+		for i in 0..56 {
+			let b = NextByte()
+			if i < FILE.Len() && FILE.ByteAt(i) as I64 != b {
+				ok = false
+			}
+			if i == FILE.Len() && b != 0 {
+				ok = false
+			}
+		}
+		if ok { return selector }
+	}
+	0
+}
+
+fun BE(ptr: I64, v: I64) {
+	for i in 0..4 {
+		VolatileWrite((ptr + i) as *U8, (v >> (3 - i) * 8 & 255) as U8)
+	}
+}
+
+// fw_cfg 的 64 位 DMA 地址寄存器按高字、低字的大端序写入。
+fun Swap32(x: I64) -> U32 {
+	return ((x & 255) << 24 | (x & 0xff00) << 8 | x >> 8 & 0xff00 | x >> 24 & 255) as U32
+}
+
+internal fun Present(id: I64) -> Bool {
+	BE(CFG, 0)
+	BE(CFG + 4, FB)
+	BE(CFG + 8, 0x34325258)
+	BE(CFG + 12, 0)
+	BE(CFG + 16, WIDTH)
+	BE(CFG + 20, HEIGHT)
+	BE(CFG + 24, WIDTH * 4)
+	BE(DESC, id << 16 | 0x18)
+	BE(DESC + 4, 28)
+	BE(DESC + 8, 0)
+	BE(DESC + 12, CFG)
+	arch.Fence()
+	VolatileWrite((PORT + 16) as *U32, 0 as U32)
+	VolatileWrite((PORT + 20) as *U32, Swap32(DESC))
+	arch.Fence()
+	VolatileRead(DESC as *U32) == 0 as U32
+}

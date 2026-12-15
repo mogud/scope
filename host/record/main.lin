@@ -1,0 +1,52 @@
+//! 以 D 键启动固件内置的演示，逐次等待定时器，再从虚拟显存导出一轮原始图像。
+import std.fs
+import rv32.src.machine
+
+fun Save(b: ^machine.Board, bytes: List[U8], start: I64, frame: I64) -> Bool {
+	var p = start
+	for y in 0..600 {
+		for x in 0..1024 {
+			let rgb = machine.Pixel(b, x, y)
+			bytes[p] = (rgb >> 16) as U8
+			bytes[p + 1] = (rgb >> 8) as U8
+			bytes[p + 2] = rgb as U8
+			p += 3
+		}
+	}
+	let name = ".lin/tmp/frames/" + I64ToString(1000 + frame) + ".ppm"
+	fs.WriteBytes(name, bytes)
+}
+
+pub fun Main() -> I64 {
+	let b = machine.New()
+	defer machine.Dispose(b)
+	if !machine.Boot(b, fs.ReadText(".lin/bin/scope.elf")) {
+		Println(b.reason)
+		return 1
+	}
+	if !fs.EnsureDir(".lin/tmp/frames") { return 1 }
+	let bytes: List[U8] = []
+	let header = "P6\n1024 600\n255\n"
+	for i in 0..header.Len() {
+		bytes.Push(header.ByteAt(i))
+	}
+	for _ in 0..1024 * 600 * 3 {
+		bytes.Push(0)
+	}
+	machine.Send(b, 68)
+	for frame in 0..144 {
+		if frame != 0 && !machine.SkipIdle(b) { return 2 }
+		_ = machine.Run(b, 200000000)
+		if b.status != machine.SLEEP || b.frames != frame + 1 {
+			Println(b.reason)
+			return 3
+		}
+		if machine.Width(b) != 1024 || machine.Height(b) != 600 { return 4 }
+		if !Save(b, bytes, header.Len(), frame) { return 5 }
+		if b.serial.Len() > 0 {
+			Print(machine.Drain(b))
+		}
+	}
+	Println("144 frames in .lin/tmp/frames")
+	0
+}

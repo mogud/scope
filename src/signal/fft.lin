@@ -1,0 +1,118 @@
+//! 1024 点基 2 定点 FFT。去直流后乘 Hann 窗，各级蝶形右移一位，避免溢出。
+@file:NoGC
+@file:Unsafe
+
+fun Transform(input: *I32, avg: I64) {
+	let real = RE as *I32
+	let imag = IM as *I32
+	let lut = LUT as *I32
+	let reverse = REVERSE as *I32
+	for i in 0..SAMPLES {
+		let dst = reverse[i] as I64
+		let hann = 32768 - lut[i + 256 & 1023] as I64
+		real[dst] = ((input[i] as I64 - avg) * hann >> 8) as I32
+		imag[dst] = 0
+	}
+	var span = 1
+	var stride = 512
+	for span < SAMPLES {
+		for j in 0..span {
+			let angle = j * stride
+			let wr = lut[angle + 256 & 1023] as I64
+			let wi = -(lut[angle] as I64)
+			var lo = j
+			for lo < SAMPLES {
+				let hi = lo + span
+				let br = real[hi] as I64
+				let bi = imag[hi] as I64
+				let tr = wr * br - wi * bi >> 15
+				let ti = wr * bi + wi * br >> 15
+				let ar = real[lo] as I64
+				let ai = imag[lo] as I64
+				real[lo] = (ar + tr >> 1) as I32
+				imag[lo] = (ai + ti >> 1) as I32
+				real[hi] = (ar - tr >> 1) as I32
+				imag[hi] = (ai - ti >> 1) as I32
+				lo += span * 2
+			}
+		}
+		span = span << 1
+		stride = stride >> 1
+	}
+}
+
+// 以 2 V 峰值的正弦为 0 dBFS。近似 10 log10(power)，末位约有 1 dB 误差。
+fun Decibels(power: I64) -> I64 {
+	if power <= 1 { return -96 }
+	var n = power
+	var bits = 0
+	for n >= 16 {
+		n = n >> 1
+		bits += 1
+	}
+	let db = bits * 3 + ((n - 8) * 3 >> 3) - 93
+	if db < -96 {
+		-96
+	} else {
+		db
+	}
+}
+
+fun Root(n: I64) -> I64 {
+	var low = 0
+	var high = 4096
+	for high - low > 1 {
+		let middle = low + high >> 1
+		if middle * middle <= n {
+			low = middle
+		} else {
+			high = middle
+		}
+	}
+	low
+}
+
+internal fun Analyze(var s: State) {
+	Trigger(var s)
+	let input = if s.channel == 0 { A } else { B } as *I32
+	var minimum = 4096
+	var maximum = -4096
+	var square = 0
+	var sum = 0
+	for i in 0..SAMPLES {
+		let v = input[i] as I64
+		if v < minimum {
+			minimum = v
+		}
+		if v > maximum {
+			maximum = v
+		}
+		sum += v
+		square += v * v
+	}
+	s.vpp = maximum - minimum
+	s.rms = Root(square >> 10)
+	Transform(input, sum >> 10)
+	let real = RE as *I32
+	let imag = IM as *I32
+	let db = DB as *I32
+	var best = 0
+	var peak = 0
+	var total = 0
+	for k in 1..513 {
+		let re = real[k] as I64
+		let im = imag[k] as I64
+		let power = re * re + im * im
+		if k <= 128 {
+			db[k] = Decibels(power) as I32
+		}
+		if power > best {
+			best = power
+			peak = k
+		}
+		total += power
+	}
+	s.peakDb = Decibels(best)
+	// 宽带噪声也有最大谱线，只有能量足够集中的谱峰才显示为主频。
+	s.peak = if best * 8 > total { peak * BIN } else { 0 }
+}

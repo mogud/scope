@@ -1,0 +1,36 @@
+//! 仅在首帧和配置变更时输出测量结果，便于串口联调和自动回归。
+@file:NoGC
+@file:Unsafe
+
+import core.fmt
+import src.board
+import src.signal
+
+internal fun Report(var s: signal.State) {
+	asm("", "memory")
+
+	var out = board.Serial{}
+	fmt.WriteStr(var out, "source=")
+	fmt.WriteI64(var out, s.source + 1)
+	fmt.WriteStr(var out, " input=")
+	fmt.WriteI64(var out, if s.source == signal.NOISE { 0 } else { signal.Frequency(s.bin) })
+	fmt.WriteStr(var out, " ch=")
+	fmt.WriteI64(var out, s.channel + 1)
+	fmt.WriteStr(var out, " hz=")
+	fmt.WriteI64(var out, s.peak)
+	fmt.WriteStr(var out, " mVpp=")
+	fmt.WriteI64(var out, s.vpp)
+	fmt.WriteStr(var out, " rms=")
+	fmt.WriteI64(var out, s.rms)
+	fmt.WriteStr(var out, " edge=")
+	fmt.WriteI64(var out, s.edge)
+	fmt.WriteStr(var out, " us/div=")
+	fmt.WriteI64(var out, signal.Timebase(s.scale))
+	fmt.WriteStr(var out, " mV/div=")
+	fmt.WriteI64(var out, signal.Division(s.gain))
+	fmt.WriteStr(var out, " hold=")
+	fmt.WriteI64(var out, s.hold as I64)
+	fmt.WriteStr(var out, " demo=")
+	fmt.WriteI64(var out, s.demo as I64)
+	fmt.WriteLine(var out, "")
+}

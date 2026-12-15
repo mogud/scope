@@ -1,0 +1,103 @@
+//! 底部信号发生器。四个波形、频率、保持和自动演示都能通过物理按键操作。
+@file:NoGC
+@file:Unsafe
+
+import src.lcd
+import src.signal
+
+fun Icon(x: I64, y: I64, i: I64, c: I64) {
+	asm("", "memory")
+
+	if i == 0 {
+		lcd.Segment(x, y, x + 3, y - 5, 2, c)
+		lcd.Segment(x + 3, y - 5, x + 6, y - 5, 2, c)
+		lcd.Segment(x + 6, y - 5, x + 12, y + 5, 2, c)
+		lcd.Segment(x + 12, y + 5, x + 15, y + 5, 2, c)
+		lcd.Segment(x + 15, y + 5, x + 18, y, 2, c)
+	} else if i == 1 {
+		lcd.Rect(x, y - 5, 2, 11, c)
+		lcd.Rect(x, y - 5, 10, 2, c)
+		lcd.Rect(x + 9, y - 5, 2, 11, c)
+		lcd.Rect(x + 9, y + 5, 10, 2, c)
+		lcd.Rect(x + 18, y - 5, 2, 12, c)
+	} else if i == 2 {
+		lcd.Segment(x, y, x + 4, y - 6, 2, c)
+		lcd.Segment(x + 4, y - 6, x + 14, y + 6, 2, c)
+		lcd.Segment(x + 14, y + 6, x + 18, y, 2, c)
+	} else {
+		for j in 0..7 {
+			let h = 2 + (j * 43 + 3) % 5
+			lcd.Rect(x + j * 3, y - h, 2, 2 * h + 1, c)
+		}
+	}
+}
+
+fun Source(i: I64, selected: Bool) {
+	asm("", "memory")
+
+	let x = 15 + i * 118
+	let c = if selected { MINT } else { SOFT }
+	let tint = if selected { 0x124039 } else { KEY }
+	lcd.Round(x, 550, 112, 38, 7, if selected { 0x317866 } else { 0x293e52 })
+	lcd.Round(x + 1, 551, 110, 36, 6, tint)
+	_ = lcd.Number(x + 9, 574, i + 1, 0, lcd.SMALL, if selected { MINT } else { MUTED })
+	Icon(x + 23, 568, i, c)
+	let label = if i == 0 {
+		"Sine"
+	} else if i == 1 {
+		"Pulse"
+	} else if i == 2 {
+		"Triangle"
+	} else {
+		"Noise"
+	}
+	lcd.Text(x + 50, 574, label, lcd.UI, c)
+}
+
+fun Generator(var s: signal.State) {
+	asm("", "memory")
+
+	for i in 0..4 {
+		Source(i, i == s.source)
+	}
+	lcd.Rect(498, 551, 1, 36, 0x304458)
+	let active = s.source != signal.NOISE
+	Nudge(515, 553, false, active && s.bin > 8)
+	Nudge(690, 553, true, active && s.bin < 60)
+	lcd.Rect(550, 550, 136, 38, BAR)
+	if active {
+		let hz = signal.Frequency(s.bin)
+		let end = lcd.Number(if hz >= 1000 { 585 } else { 590 }, 574, hz, 0, lcd.MONO, WHITE)
+		lcd.Text(end + 6, 574, "Hz", lcd.UI, SOFT)
+	} else {
+		lcd.Center(618, 574, "Wideband", lcd.UI, MUTED)
+	}
+	lcd.Rect(739, 551, 1, 36, 0x304458)
+}
+
+fun Transport(var s: signal.State) {
+	asm("", "memory")
+
+	lcd.Round(756, 550, 135, 38, 7, if s.hold { 0x423425 } else { KEY })
+	lcd.Round(765, 559, 49, 20, 4, 0x32475b)
+	lcd.Center(789, 574, "Space", lcd.SMALL, WHITE)
+	lcd.Text(825, 574, if s.hold { "Run" } else { "Hold" }, lcd.UI, if s.hold { AMBER } else { WHITE })
+	lcd.Round(900, 550, 108, 38, 7, if s.demo { 0x215076 } else { KEY })
+	Shortcut(910, 559, "D")
+	lcd.Text(940, 574, "Demo", lcd.UI, if s.demo { BLUE } else { WHITE })
+}
+
+internal fun Draw(var s: signal.State, var last: Meter) {
+	asm("", "memory")
+
+	if s.refresh {
+		Status(s.hold)
+		Legend(var s)
+		Generator(var s)
+		Transport(var s)
+		Settings(var s)
+	}
+	Measure(var s, var last)
+	Traces(var s)
+	s.refresh = false
+}

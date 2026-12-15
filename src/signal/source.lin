@@ -1,0 +1,57 @@
+//! 确定性的双通道虚拟 ADC。每帧有独立噪声，CH2 是缓慢移相的倍频参考。
+@file:NoGC
+@file:Unsafe
+
+internal fun Capture(var s: State) {
+	let lut = LUT as *I32
+	let a = A as *I32
+	let b = B as *I32
+	let step = s.bin as I32
+	let mode = s.source as I32
+	let offset = (128 + (s.tick * 13 & 1023)) as I32
+	var noise = (0x42fa55 + s.tick * 3659) as U32
+	var angle = (s.tick * 37 & 1023) as I32
+	for i in 0..SAMPLES {
+		noise = noise * 1664525u32 + 1013904223u32
+		let n = (noise >> 16u32) as I32
+		let fundamental = lut[angle as I64]
+		var v = 0i32
+		if mode == SINE as I32 {
+			let overtone = lut[(angle * 2i32 & 1023i32) as I64]
+			let third = lut[(angle * 3i32 & 1023i32) as I64]
+			v = fundamental * 1380i32 + overtone * 67i32 + third * 43i32 >> 15i32
+		} else if mode == PULSE as I32 {
+			v = if angle < 448i32 { 1250i32 } else { -1250i32 }
+		} else if mode == TRIANGLE as I32 {
+			let u = angle + 256i32 & 1023i32
+			v = if u < 512i32 { u } else { 1024i32 - u } * 6i32 - 1536i32
+		} else {
+			v = (n - 32768i32) * 1420i32 >> 15i32
+		}
+		a[i] = v + 150i32 + (n & 31i32) - 16i32
+		let aux = lut[(angle * 2i32 + offset & 1023i32) as I64]
+		b[i] = (aux * 735i32 + fundamental * 114i32 >> 15i32) - 370i32 + (n >> 5i32 & 15i32) - 8i32
+		angle = angle + step & 1023i32
+	}
+	s.acquire = false
+}
+
+internal fun Trigger(var s: State) {
+	let a = A as *I32
+	s.locked = false
+	s.trigger = 0
+	if s.edge == 2 { return }
+	let rising = s.edge == 0
+	// 在 CH1 上搜索第一个跨越 0 V 的边沿。采样缓冲区按环形寻址。
+	var start = 1
+	for start < SAMPLES {
+		let l = a[start - 1] as I64
+		let r = a[start] as I64
+		if rising && l < 0 && r >= 0 || !rising && l > 0 && r <= 0 {
+			s.trigger = (start - 1 << 16) + (-l << 16) / (r - l)
+			s.locked = true
+			return
+		}
+		start += 1
+	}
+}

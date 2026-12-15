@@ -1,0 +1,43 @@
+//! LinScope 裸机入口。虚拟板只提供内存、串口、定时器与 ramfb。
+import core.fmt
+import src.board
+import src.control
+import src.signal
+import src.view
+
+pub fun Main() -> I64 {
+	var out = board.Serial{}
+	let display = board.Find()
+	if display == 0 {
+		fmt.WriteLine(var out, "missing etc/ramfb")
+		return 1
+	}
+	fmt.WriteLine(var out, "LinScope | RV32IM | 1024x600 | 51200 Sa/s")
+	board.Init()
+	signal.Init()
+	var s = signal.State{}
+	var parser = control.NewDecoder()
+	var cache = view.NewMeter()
+	for true {
+		let start = board.Clock()
+		control.Poll(var s, var parser)
+		control.Demo(var s)
+		if s.refresh || s.acquire || !s.hold {
+			if s.acquire || !s.hold {
+				signal.Capture(var s)
+				s.tick += 1
+			}
+			signal.Analyze(var s)
+			if s.refresh {
+				control.Report(var s)
+			}
+			view.Draw(var s, var cache)
+		}
+		if !board.Present(display) {
+			fmt.WriteLine(var out, "ramfb DMA failed")
+			return 2
+		}
+		board.WaitFrame(start, s.hold)
+	}
+	0
+}

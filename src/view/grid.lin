@@ -1,0 +1,180 @@
+//! 固定的刻度和栅格只画一次，之后仅恢复两根轨迹占用的列片段。
+@file:NoGC
+@file:Unsafe
+
+import src.board
+import src.lcd
+import src.signal
+
+const BACKING: I64 = 0x80360000
+const OLD_A: I64 = 0x80608000
+const OLD_B: I64 = 0x80609000
+const PALETTE: I64 = 0x8060a000
+const HISTORY: I64 = 0x8060b000
+
+fun Graticule() {
+	asm("", "memory")
+	lcd.Rect(LEFT, TOP, 701, 257, GLASS)
+	for i in 0..11 {
+		let x = LEFT + i * 70
+		lcd.Rect(x, TOP, 1, 257, 0x203347)
+		for k in 1..8 {
+			let y = TOP + k * 32
+			lcd.Rect(x - 2, y, 5, 1, 0x31485e)
+		}
+	}
+	for i in 0..9 {
+		let y = TOP + i * 32
+		lcd.Rule(LEFT, y, 701, if i == 4 { 0x41566a } else { 0x203347 })
+		for k in 0..10 {
+			for j in 1..5 {
+				let x = LEFT + 70 * k + j * 14
+				lcd.Rect(x, y - 1, 1, 3, if i == 4 { 0x4a647b } else { 0x243a50 })
+			}
+		}
+	}
+	for i in 0..8 {
+		let y = TOP + i * 32
+		for k in 1..4 {
+			lcd.Rule(LEFT, y + k * 8, 4, 0x3a536b)
+			lcd.Rule(RIGHT - 3, y + k * 8, 4, 0x3a536b)
+		}
+	}
+	for i in 0..43 {
+		lcd.Rect(ORIGIN, TOP + i * 6, 1, 3, 0x538693)
+	}
+	let screen = board.FB as *U32
+	let cache = BACKING as *U32
+	for y in TOP..BOTTOM + 1 {
+		let base = (y << 10) + LEFT
+		var src = screen + base
+		var dst = cache + base
+		for _ in 0..175 {
+			dst[0] = src[0]
+			dst[1] = src[1]
+			dst[2] = src[2]
+			dst[3] = src[3]
+			src = src + 4
+			dst = dst + 4
+		}
+		dst[0] = src[0]
+	}
+	for i in 0..701 {
+		(OLD_A as *I32)[i] = 0
+		(OLD_B as *I32)[i] = 0
+	}
+}
+
+fun Markers(gain: I64, locked: Bool) {
+	asm("", "memory")
+	lcd.Rect(8, 93, 43, 273, BG)
+	lcd.Rect(ORIGIN - 6, TOP - 6, 13, 6, BG)
+	if locked {
+		for i in 0..6 {
+			lcd.Rule(ORIGIN - 5 + i, TOP - 6 + i, 11 - i * 2, MINT)
+		}
+		lcd.Round(14, CENTER - 9, 24, 18, 4, 0x113d3a)
+		lcd.Center(26, CENTER + 4, "T", lcd.SMALL, MINT)
+		for j in 0..6 {
+			lcd.Rect(38 + j, CENTER - 5 + j, 1, 11 - j * 2, MINT)
+		}
+	} else {
+		lcd.Right(44, CENTER + 5, "0 V", lcd.SMALL, MUTED)
+	}
+	for i in 0..5 {
+		let y = TOP + 64 * i
+		let value = (4 - 2 * i) * signal.Division(gain)
+		if value == 0 { continue }
+		if lcd.Abs(value) == 500 {
+			lcd.Right(44, y + 5, if value < 0 { "-0.5 V" } else { "+0.5 V" }, lcd.SMALL, MUTED)
+		} else {
+			lcd.Text(15, y + 5, if value < 0 { "-" } else { "+" }, lcd.SMALL, MUTED)
+			_ = lcd.Number(24, y + 5, lcd.Abs(value) / 1000, 0, lcd.SMALL, MUTED)
+			lcd.Text(36, y + 5, "V", lcd.SMALL, MUTED)
+		}
+	}
+}
+
+fun TimeLabels(scale: I64) {
+	lcd.Rect(10, 365, 768, 21, BG)
+	let us = signal.Timebase(scale)
+	for i in 0..6 {
+		let t = us * (i - 1) * 2
+		let x = LEFT + i * 140
+		if t == 0 {
+			lcd.Center(x, 378, "0", lcd.SMALL, MINT)
+		} else if t % 1000 == 0 {
+			let px = if t < 0 || t >= 10000 { x - 17 } else { x - 12 }
+			let end = lcd.Number(px, 378, t / 1000, 0, lcd.SMALL, MUTED)
+			lcd.Text(end + 2, 378, "ms", lcd.SMALL, MUTED)
+		} else {
+			let end = lcd.Number(x - 23, 378, t, 0, lcd.SMALL, MUTED)
+			lcd.Text(end + 2, 378, "us", lcd.SMALL, MUTED)
+		}
+	}
+}
+
+fun SpectralGrid() {
+	lcd.Rect(LEFT, FLOOR - GRAPH_H, 701, GRAPH_H + 1, GLASS)
+	for i in 0..4 {
+		let y = FLOOR - GRAPH_H + 24 * i
+		lcd.Rule(LEFT, y, 701, RIM)
+		let value = i * 32
+		if i != 0 {
+			lcd.Right(28, y + 4, "-", lcd.SMALL, MUTED)
+		}
+		_ = lcd.Number(if i == 0 { 35 } else { 29 }, y + 4, value, 0, lcd.SMALL, MUTED)
+	}
+	for k in 0..5 {
+		let x = LEFT + 175 * k
+		lcd.Rect(x, FLOOR - GRAPH_H, 1, GRAPH_H + 1, RIM)
+		if k == 0 {
+			lcd.Center(x, FLOOR + 21, "0", lcd.SMALL, MUTED)
+		} else {
+			let end = lcd.Number(x - 25, FLOOR + 21, k * 16, 1, lcd.SMALL, MUTED)
+			lcd.Text(end + 3, FLOOR + 21, "kHz", lcd.SMALL, MUTED)
+		}
+	}
+	let previous = HISTORY as *I32
+	for i in 0..128 {
+		previous[i] = 0
+	}
+}
+
+fun Palette() {
+	let colors = PALETTE as *U32
+	for ch in 0..2 {
+		let main = Channel(ch)
+		for i in 0..96 {
+			// 距离轨迹中心的 Q4 距离。亮核和柔和的余辉分开衰减。
+			var a = 0
+			if i < 10 {
+				a = 64
+			} else if i < 27 {
+				a = 64 - 3 * (i - 10)
+			} else {
+				a = (96 - i) * (96 - i) * 13 >> 12
+			}
+			let c = lcd.Mix(GLASS, main, lcd.Min(a, 64))
+			colors[ch * 128 + i] = if i < 7 { lcd.Mix(c, WHITE, 10) } else { c } as U32
+		}
+	}
+	for i in 0..73 {
+		let c = if i < 26 { lcd.Mix(0x14467c, 0x3998ce, i * 64 / 26) } else { lcd.Mix(0x3998ce, 0x55f7d2, (i - 26) * 64 / 46) }
+		colors[256 + i] = c as U32
+	}
+}
+
+internal fun Init() {
+	lcd.Rect(0, 0, PANEL, FOOT, BG)
+	lcd.Rect(PANEL, 0, 1024 - PANEL, FOOT, SURFACE)
+	lcd.Rect(0, 0, 1024, 55, BAR)
+	lcd.Rect(0, FOOT, 1024, 600 - FOOT, BAR)
+	lcd.Rule(0, 54, 1024, RIM)
+	lcd.Rule(0, FOOT, 1024, RIM)
+	lcd.Rect(PANEL, 55, 1, FOOT - 55, RIM)
+	lcd.Rule(0, 389, PANEL, RIM)
+	Graticule()
+	SpectralGrid()
+	Palette()
+}

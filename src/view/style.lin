@@ -1,0 +1,34 @@
+//! 面板配色、分区和波形栅格的几何参数。
+@file:NoGC
+
+const BG: I64 = 0x0b1421
+const SURFACE: I64 = 0x111e2d
+const BAR: I64 = 0x132130
+const GLASS: I64 = 0x07121e
+const RIM: I64 = 0x243648
+const KEY: I64 = 0x1d3042
+const WHITE: I64 = 0xe9f4ff
+const SOFT: I64 = 0xabc0d4
+const MUTED: I64 = 0x819bb3
+const MINT: I64 = 0x54f4bf
+const TEAL: I64 = 0x33dac0
+const AMBER: I64 = 0xffbc62
+const BLUE: I64 = 0x71bdff
+const PANEL: I64 = 780
+const FOOT: I64 = 538
+const LEFT: I64 = 54
+const RIGHT: I64 = 754
+const TOP: I64 = 100
+const BOTTOM: I64 = 356
+const CENTER: I64 = 228
+const ORIGIN: I64 = 194
+const FLOOR: I64 = 504
+const GRAPH_H: I64 = 72
+
+fun Channel(ch: I64) -> I64 {
+	if ch == 0 {
+		MINT
+	} else {
+		AMBER
+	}
+}

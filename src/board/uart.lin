@@ -1,0 +1,20 @@
+//! virt UART0，轮询收发，不依赖宿主窗口协议。
+@file:NoGC
+@file:Unsafe
+
+import core.fmt
+
+internal struct Serial {}
+
+def Serial: fmt.ByteWriter {
+	pub fun WriteByte(var self, b: U8) {
+		for VolatileRead(0x10000005 as *U8) as I64 & 32 == 0 {
+		}
+		VolatileWrite(0x10000000 as *U8, b)
+	}
+}
+
+internal fun Read() -> I64 {
+	if VolatileRead(0x10000005 as *U8) as I64 & 1 == 0 { return -1 }
+	VolatileRead(0x10000000 as *U8) as I64
+}

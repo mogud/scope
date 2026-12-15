@@ -1,0 +1,158 @@
+//! 实测值和控制区。数字变化时只刷新相应行。
+@file:NoGC
+@file:Unsafe
+
+import src.lcd
+import src.signal
+
+internal struct Meter {
+	peak: I64 = -1
+	vpp: I64 = -1
+	rms: I64 = -1
+	db: I64 = -200
+}
+
+internal fun NewMeter() -> Meter {
+	Init()
+	Header()
+	Panel()
+	Meter{}
+}
+
+fun Panel() {
+	lcd.Text(800, 86, "MEASURE", lcd.SMALL, SOFT)
+	lcd.Text(800, 120, "Frequency", lcd.UI, MUTED)
+	lcd.Text(800, 187, "Peak to peak", lcd.UI, MUTED)
+	lcd.Text(800, 254, "RMS", lcd.UI, MUTED)
+	lcd.Rule(800, 306, 203, RIM)
+	lcd.Text(800, 334, "Trigger edge", lcd.UI, SOFT)
+	lcd.Text(800, 402, "Time / div", lcd.UI, SOFT)
+	lcd.Text(800, 470, "Volts / div", lcd.UI, SOFT)
+}
+
+fun Shortcut(x: I64, y: I64, key: String) {
+	asm("", "memory")
+
+	lcd.Round(x, y, 20, 19, 4, 0x283c50)
+	lcd.Center(x + 10, y + 14, key, lcd.SMALL, SOFT)
+}
+
+fun Selector(x: I64, y: I64, active: Bool, label: String, c: I64, w: I64) {
+	asm("", "memory")
+
+	let color = if active { c } else { MUTED }
+	lcd.Round(x, y, w, 26, 5, if active { lcd.Mix(SURFACE, c, 13) } else { KEY })
+	lcd.Center(x + (w >> 1), y + 18, label, lcd.SMALL, color)
+}
+
+fun Toggle(var s: signal.State) {
+	asm("", "memory")
+
+	Shortcut(880, 71, "C")
+	Selector(908, 68, s.channel == 0, "CH1", MINT, 46)
+	Selector(958, 68, s.channel == 1, "CH2", AMBER, 46)
+	Shortcut(983, 319, "T")
+	Selector(800, 345, s.edge == 0, "Rising", BLUE, 66)
+	Selector(869, 345, s.edge == 1, "Falling", BLUE, 66)
+	Selector(938, 345, s.edge == 2, "Free", BLUE, 66)
+}
+
+fun Nudge(x: I64, y: I64, positive: Bool, active: Bool) {
+	asm("", "memory")
+
+	let c = if active { WHITE } else { 0x43566c }
+	lcd.Round(x, y, 32, 32, 6, KEY)
+	lcd.Rect(x + 10, y + 15, 12, 2, c)
+	if positive {
+		lcd.Rect(x + 15, y + 10, 2, 12, c)
+	}
+}
+
+fun Dial(y: I64, value: I64, maximum: I64, isTime: Bool) {
+	asm("", "memory")
+
+	let scaled = if isTime { signal.Timebase(value) } else { signal.Division(value) }
+	let units = if isTime {
+		if scaled < 1000 {
+			"us"
+		} else {
+			"ms"
+		}
+	} else {
+		if scaled < 1000 {
+			"mV"
+		} else {
+			"V"
+		}
+	}
+	let number = if scaled < 1000 { scaled } else { scaled / 1000 }
+	lcd.Round(800, y, 204, 32, 6, BG)
+	Nudge(800, y, false, value > 0)
+	Nudge(972, y, true, value < maximum)
+	let x = if scaled < 1000 { 876 } else { 885 }
+	let end = lcd.Number(x, y + 21, number, 0, lcd.MONO, WHITE)
+	lcd.Text(end + 6, y + 21, units, lcd.UI, SOFT)
+}
+
+fun Settings(var s: signal.State) {
+	asm("", "memory")
+
+	Toggle(var s)
+	Shortcut(983, 387, "Z")
+	Dial(412, s.scale, 4, true)
+	Shortcut(983, 455, "G")
+	Dial(480, s.gain, 3, false)
+}
+
+fun Reading(y: I64, value: I64, digits: I64, unit: String, color: I64) {
+	asm("", "memory")
+
+	lcd.Rect(798, y - 23, 204, 30, SURFACE)
+	var end = 800
+	if value < 0 {
+		lcd.Text(800, y, "--", lcd.BIG, color)
+		end = 832
+	} else {
+		end = lcd.Number(800, y, value, digits, lcd.BIG, color)
+	}
+	lcd.Text(end + 9, y, unit, lcd.UI, SOFT)
+}
+
+fun Peak(hz: I64, db: I64, color: I64) {
+	asm("", "memory")
+
+	lcd.Rect(492, 397, 275, 28, BG)
+	if hz == 0 {
+		lcd.Right(754, 417, "Broadband", lcd.UI, color)
+		return
+	}
+	lcd.Text(508, 417, "Peak", lcd.SMALL, MUTED)
+	let end = lcd.Number(551, 417, hz, 0, lcd.MONO, color)
+	lcd.Text(end + 5, 417, "Hz", lcd.SMALL, SOFT)
+	let n = lcd.Number(653, 417, db, 0, lcd.MONO, WHITE)
+	lcd.Text(n + 5, 417, "dBFS", lcd.SMALL, SOFT)
+}
+
+fun Measure(var s: signal.State, var prev: Meter) {
+	asm("", "memory")
+
+	let color = Channel(s.channel)
+	let vpp = (s.vpp + 5) / 10
+	let rms = (s.rms + 5) / 10
+	if s.refresh || prev.peak != s.peak {
+		Reading(153, if s.peak == 0 { -1 } else { s.peak }, 0, "Hz", color)
+	}
+	if s.refresh || prev.vpp != vpp {
+		Reading(220, vpp, 2, "V", WHITE)
+	}
+	if s.refresh || prev.rms != rms {
+		Reading(287, rms, 2, "V", WHITE)
+	}
+	if s.refresh || prev.peak != s.peak || prev.db != s.peakDb {
+		Peak(s.peak, s.peakDb, color)
+	}
+	prev.peak = s.peak
+	prev.vpp = vpp
+	prev.rms = rms
+	prev.db = s.peakDb
+}
