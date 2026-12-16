@@ -25,8 +25,6 @@ internal fun Width(s: String, font: I64) -> I64 {
 }
 
 internal fun Glyph(x: I64, y: I64, c: I64, font: I64, color: I64) -> I64 {
-	asm("", "memory")
-
 	let atlas = ATLAS
 	let k = Key(c, font)
 	let data = atlas[k] as I64 | atlas[k + 1] as I64 << 8 | atlas[k + 2] as I64 << 16
@@ -55,8 +53,6 @@ internal fun Text(x: I64, y: I64, s: String, font: I64, color: I64) {
 }
 
 internal fun Right(x: I64, y: I64, s: String, font: I64, color: I64) {
-	asm("", "memory")
-
 	Text(x - Width(s, font), y, s, font, color)
 }
 

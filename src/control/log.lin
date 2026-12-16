@@ -7,8 +7,6 @@ import src.board
 import src.signal
 
 internal fun Report(var s: signal.State) {
-	asm("", "memory")
-
 	var out = board.Serial{}
 	fmt.WriteStr(var out, "source=")
 	fmt.WriteI64(var out, s.source + 1)

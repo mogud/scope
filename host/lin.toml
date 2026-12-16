@@ -4,4 +4,4 @@ version = "0.1.0"
 entry = "src"
 
 [dependencies]
-rv32 = { git = "https://github.com/mogud/rv32.git", rev = "4cc1266dc0710c6213d6795d6f9c606b9edc966a" }
+rv32 = { git = "https://github.com/mogud/rv32.git", rev = "54e1fb2b13c1d162f81e644206b74f0e34fe932d" }

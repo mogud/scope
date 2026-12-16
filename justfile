@@ -1,7 +1,7 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-version := "0.9.1"
-sha256 := "e62bd59a96cde9aaa7a469a3bb1afb86855f52cfdd847bc52de5e1889af4e61f"
+version := "0.10.0"
+sha256 := "79f2723f12597a127f096faf04a3d77c5c3831b9a1f0267eaeb50d7ee597ed71"
 ext := if os() == "windows" { ".exe" } else { "" }
 local_lin := "./.lin/bin/lin" + ext
 lin := if path_exists(local_lin) == "true" { local_lin } else { "lin" }
@@ -100,11 +100,11 @@ fonts:
 
 [windows]
 fmt:
-    @Get-ChildItem -LiteralPath src,host/src,host/record,tools/fonts -Recurse -File -Filter '*.lin' | Where-Object { $_.Name -ne 'embedded.lin' } | ForEach-Object { & '{{lin}}' fmt -w $_.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
+    @Get-ChildItem -LiteralPath src,host/src,host/record,tools/fonts -Recurse -File -Filter '*.lin' | ForEach-Object { & '{{lin}}' fmt -w $_.FullName; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } }
 
 [unix]
 fmt:
-    find src host/src host/record tools/fonts -name '*.lin' ! -name 'embedded.lin' -exec {{lin}} fmt -w {} \;
+    find src host/src host/record tools/fonts -name '*.lin' -exec {{lin}} fmt -w {} \;
 
 [windows]
 package: verify

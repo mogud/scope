@@ -1,6 +1,14 @@
-# Lin 0.9.1 复现笔记
+# Lin 裸机问题复现与复测
 
-开发机使用 Windows x64 的官方 0.9.1 版。这里保留会影响示例的精简复现和项目内绕法。下文的裸机复现均使用与本仓库相同的 [lin.toml](../lin.toml)，在单独的空目录下创建相应文件。执行命令时将 `lin` 和 `scope` 替换为本地可执行文件的实际路径。
+2026-12-16 在 Windows x64 对照官方 0.9.1 和 [0.10.0](https://github.com/mogud/lin/releases/tag/0.10.0)。**以下三项均在 0.9.1 复现，0.10.0 均已修复。** 两版 ELF 先用同一个 0.9.1 构建的模拟器运行，再用新版模拟器确认新固件的结果。
+
+| 样例 | 0.9.1 | 0.10.0 |
+| --- | --- | --- |
+| 跨模块常量 | 串口输出 `05` | 输出 `55` |
+| 256 / 1152 条 NOP | `BBABB` / 越界退出 3 | 两次均输出 `BBABB`，退出 0 |
+| `fmt -w` 处理 `@Embed` | 写入内部标识符 | 两次格式化都保留原声明 |
+
+以下错误现象和规避措施描述 0.9.1 的行为。下文的裸机复现均使用与本仓库相同的 [lin.toml](../lin.toml)，在单独的空目录下创建相应文件。执行命令时将 `lin` 和 `scope` 替换为本地可执行文件的实际路径。
 
 ```sh
 lin build --bare --target riscv32-none --soft-float -o demo.elf
@@ -36,7 +44,7 @@ pub fun Main() -> I64 {
 }
 ```
 
-预期为 `55`，得到 `05`。实际界面曾在信号发生器处显示 0 Hz，而 FFT 主频正常。现在由 [signal.Frequency](../src/signal/state.lin) 在定义模块内完成运算。
+预期为 `55`，得到 `05`。实际界面曾在信号发生器处显示 0 Hz，而 FFT 主频正常。项目仍由 [signal.Frequency](../src/signal/state.lin) 在定义模块内完成运算。
 
 ## 2. RV32 长距离条件分支可能落到错误地址
 
@@ -77,7 +85,7 @@ foreach ($n in @(256,1152)) {
 
 两个版本预期都输出 `BBABB`。256 条时正常，1152 条时模拟器在 `0x7FFFF788` 因取指地址越界停止。后一份文件中 Main 内偏移 544 处的条件分支编码为 -3360 字节，目标落在函数起点之前。RISC-V 的 B 型条件分支直接编码范围为 -4096 到 +4094 字节。
 
-[绘图基础函数](../src/lcd/raster.lin) 和部分控制函数使用空编译器屏障 `asm("", "memory")` 限制 Lin 0.9.1 的内联扩张，避免在大函数里生成过远的条件跳转。这些屏障不向客机发出机器指令。原界面恢复后，完整冻结帧再次与 QEMU 逐字节比对。
+0.9.1 曾在[绘图函数](../src/lcd/raster.lin)等处用空屏障 `asm("", "memory")` 限制内联，缩短条件跳转距离。0.10.0 已移除 17 处。剩余屏障用于控制体积，全部移除会使固件占用 742,098 字节，超过项目的 512 KiB Flash。当前固件为 252,834 字节，Windows、Linux 的宿主和 QEMU 8.2.2 输出[同一冻结帧](../README.md#独立验证)。
 
 ## 3. 格式化会把 Embed 的内部占位符写入源码
 
@@ -88,6 +96,6 @@ foreach ($n in @(256,1152)) {
 const NOTE: String
 ```
 
-第二行变成 `const NOTE: String = __lin_embed_placeholder`。在本例中仍可构建，但源码多出了编译器内部标识符。固件和宿主分别用单独的 `embedded.lin` 放资源声明，`just fmt` 暂时跳过这两个小文件。
+第二行变成 `const NOTE: String = __lin_embed_placeholder`。在本例中仍可构建，但源码多出了编译器内部标识符。0.10.0 的 `just fmt` 已恢复格式化[固件字模](../src/lcd/embedded.lin)与[宿主 ELF](../host/src/embedded.lin)，再构建与运行均通过。
 
-模拟器工程另有一份[文件级注解的复现](https://github.com/mogud/rv32/blob/4cc1266dc0710c6213d6795d6f9c606b9edc966a/docs/lin-issues.md)。
+模拟器工程另有一份[文件级注解的复现](https://github.com/mogud/rv32/blob/54e1fb2b13c1d162f81e644206b74f0e34fe932d/docs/lin-issues.md)。

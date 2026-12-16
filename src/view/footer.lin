@@ -6,8 +6,6 @@ import src.lcd
 import src.signal
 
 fun Icon(x: I64, y: I64, i: I64, c: I64) {
-	asm("", "memory")
-
 	if i == 0 {
 		lcd.Segment(x, y, x + 3, y - 5, 2, c)
 		lcd.Segment(x + 3, y - 5, x + 6, y - 5, 2, c)

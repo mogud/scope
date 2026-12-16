@@ -5,8 +5,6 @@
 import src.signal
 
 fun SetSource(var s: signal.State, v: I64) {
-	asm("", "memory")
-
 	s.source = v
 	s.hold = false
 	s.acquire = true
@@ -41,8 +39,6 @@ fun Adjust(var s: signal.State, time: Bool, delta: I64) {
 }
 
 internal fun Key(var s: signal.State, code: I64) {
-	asm("", "memory")
-
 	let k = if code >= b'A' as I64 && code <= b'Z' as I64 { code + 32 } else { code }
 	if k == b'd' as I64 {
 		s.demo = !s.demo

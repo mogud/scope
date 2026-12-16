@@ -32,7 +32,7 @@ fun Header() {
 	lcd.Text(621, 33, "Virtual ADC", lcd.UI, SOFT)
 	lcd.Text(802, 33, "BARE METAL", lcd.SMALL, MUTED)
 	lcd.Rect(905, 16, 1, 23, 0x344557)
-	lcd.Text(926, 33, "Lin 0.9.1", lcd.MONO, WHITE)
+	lcd.Center(964, 33, "Lin 0.10.0", lcd.MONO, WHITE)
 	lcd.Text(20, 417, "Spectrum", lcd.UI, WHITE)
 	lcd.Round(101, 400, 39, 22, 4, 0x14394d)
 	lcd.Center(120, 416, "FFT", lcd.SMALL, BLUE)
@@ -44,8 +44,6 @@ fun Header() {
 }
 
 fun Status(hold: Bool) {
-	asm("", "memory")
-
 	let c = if hold { AMBER } else { MINT }
 	lcd.Round(264, 13, 85, 29, 14, if hold { 0x473522 } else { 0x103b36 })
 	lcd.Dot(281, 27, 4, c)
@@ -87,8 +85,6 @@ fun Time(x: I64, y: I64, index: I64) {
 }
 
 fun Legend(var s: signal.State) {
-	asm("", "memory")
-
 	lcd.Rect(16, 61, 750, 33, BG)
 	Label(20, 66, 0)
 	Voltage(78, 82, s.gain, MINT)

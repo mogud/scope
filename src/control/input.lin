@@ -16,8 +16,6 @@ internal fun NewDecoder() -> Decoder {
 }
 
 fun Byte(var s: signal.State, var p: Decoder, c: I64) {
-	asm("", "memory")
-
 	if c == 0x1b {
 		p.stage = 1
 		p.x = 0
@@ -67,8 +65,6 @@ fun Byte(var s: signal.State, var p: Decoder, c: I64) {
 }
 
 internal fun Poll(var s: signal.State, var decoder: Decoder) {
-	asm("", "memory")
-
 	for _ in 0..256 {
 		let c = board.Read()
 		if c < 0 { break }
@@ -78,8 +74,6 @@ internal fun Poll(var s: signal.State, var decoder: Decoder) {
 
 // 每 24 次采集切换一次配置。按任一操作键即可接管。
 internal fun Demo(var s: signal.State) {
-	asm("", "memory")
-
 	if !s.demo { return }
 	let page = s.preset / 24
 	if s.preset == page * 24 {

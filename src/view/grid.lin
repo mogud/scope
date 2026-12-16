@@ -66,7 +66,6 @@ fun Graticule() {
 }
 
 fun Markers(gain: I64, locked: Bool) {
-	asm("", "memory")
 	lcd.Rect(8, 93, 43, 273, BG)
 	lcd.Rect(ORIGIN - 6, TOP - 6, 13, 6, BG)
 	if locked {

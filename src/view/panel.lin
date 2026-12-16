@@ -46,8 +46,6 @@ fun Selector(x: I64, y: I64, active: Bool, label: String, c: I64, w: I64) {
 }
 
 fun Toggle(var s: signal.State) {
-	asm("", "memory")
-
 	Shortcut(880, 71, "C")
 	Selector(908, 68, s.channel == 0, "CH1", MINT, 46)
 	Selector(958, 68, s.channel == 1, "CH2", AMBER, 46)
@@ -134,8 +132,6 @@ fun Peak(hz: I64, db: I64, color: I64) {
 }
 
 fun Measure(var s: signal.State, var prev: Meter) {
-	asm("", "memory")
-
 	let color = Channel(s.channel)
 	let vpp = (s.vpp + 5) / 10
 	let rms = (s.rms + 5) / 10
