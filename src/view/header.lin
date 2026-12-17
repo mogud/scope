@@ -32,7 +32,7 @@ fun Header() {
 	lcd.Text(621, 33, "Virtual ADC", lcd.UI, SOFT)
 	lcd.Text(802, 33, "BARE METAL", lcd.SMALL, MUTED)
 	lcd.Rect(905, 16, 1, 23, 0x344557)
-	lcd.Center(964, 33, "Lin 0.10.0", lcd.MONO, WHITE)
+	lcd.Center(964, 33, "Lin 0.11.1", lcd.MONO, WHITE)
 	lcd.Text(20, 417, "Spectrum", lcd.UI, WHITE)
 	lcd.Round(101, 400, 39, 22, 4, 0x14394d)
 	lcd.Center(120, 416, "FFT", lcd.SMALL, BLUE)
