@@ -20,7 +20,7 @@ setup:
     $sha = [System.Security.Cryptography.SHA256]::Create(); \
     $digest = { [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $zip).Path))).Replace('-', '') }; \
     if (!(Test-Path -LiteralPath $zip) -or (& $digest) -ne '{{sha256}}') { \
-        $url = "https://github.com/mogud/lin/releases/download/{{version}}/$pkg.zip"; \
+        $url = "https://github.com/linlang-dev/lin/releases/download/{{version}}/$pkg.zip"; \
         curl.exe -fSL --retry 2 -o $zip $url; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } \
     }; \
     if ((& $digest) -ne '{{sha256}}') { throw 'Lin release SHA-256 mismatch' }; \

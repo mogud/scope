@@ -19,7 +19,7 @@ checksum() {
   fi
 }
 if [ ! -f "$archive" ] || [ "$(checksum)" != "$expected" ]; then
-  curl -fSL --retry 2 -o "$archive" "https://github.com/mogud/lin/releases/download/$version/$pkg.tar.gz"
+  curl -fSL --retry 2 -o "$archive" "https://github.com/linlang-dev/lin/releases/download/$version/$pkg.tar.gz"
 fi
 [ "$(checksum)" = "$expected" ] || { echo 'Lin SDK checksum mismatch' >&2; exit 1; }
 tar -xzf "$archive" -C .lin/tmp/sdk
