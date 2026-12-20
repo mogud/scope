@@ -31,7 +31,7 @@ fun Icon(x: I64, y: I64, i: I64, c: I64) {
 }
 
 fun Source(i: I64, selected: Bool) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let x = 15 + i * 118
 	let c = if selected { MINT } else { SOFT }
@@ -53,7 +53,7 @@ fun Source(i: I64, selected: Bool) {
 }
 
 fun Generator(var s: signal.State) {
-	asm("", "memory")
+	asm("memory") {}
 
 	for i in 0..4 {
 		Source(i, i == s.source)
@@ -74,7 +74,7 @@ fun Generator(var s: signal.State) {
 }
 
 fun Transport(var s: signal.State) {
-	asm("", "memory")
+	asm("memory") {}
 
 	lcd.Round(756, 550, 135, 38, 7, if s.hold { 0x423425 } else { KEY })
 	lcd.Round(765, 559, 49, 20, 4, 0x32475b)
@@ -86,7 +86,7 @@ fun Transport(var s: signal.State) {
 }
 
 internal fun Draw(var s: signal.State, var last: Meter) {
-	asm("", "memory")
+	asm("memory") {}
 
 	if s.refresh {
 		Status(s.hold)

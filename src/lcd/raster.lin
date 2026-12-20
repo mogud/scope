@@ -34,7 +34,7 @@ internal fun Clamp(v: I64, lo: I64, hi: I64) -> I64 {
 
 internal fun Rect(x: I64, y: I64, w: I64, h: I64, c: I64) {
 	// 限制频繁调用的绘图函数被内联，避免固件超出 512 KiB Flash。
-	asm("", "memory")
+	asm("memory") {}
 
 	let left = Max(0, x)
 	let right = Min(board.WIDTH, x + w)
@@ -66,7 +66,7 @@ internal fun Rect(x: I64, y: I64, w: I64, h: I64, c: I64) {
 }
 
 internal fun Mix(bg: I64, fg: I64, coverage: I64) -> I64 {
-	asm("", "memory")
+	asm("memory") {}
 
 	let inv = 64 - coverage
 	let rb = (bg & 0xff00ff) * inv + (fg & 0xff00ff) * coverage >> 6

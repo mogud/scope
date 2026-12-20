@@ -4,5 +4,5 @@ version = 1
 [[package]]
 name = "rv32"
 git = "https://github.com/mogud/rv32.git"
-requested = "rev:30074e1e43a3164f28b50ca8dc4555b6e45eea6d"
-rev = "30074e1e43a3164f28b50ca8dc4555b6e45eea6d"
+requested = "rev:db5339da29d4e4327bd13757f7eeb561aaa985f5"
+rev = "db5339da29d4e4327bd13757f7eeb561aaa985f5"

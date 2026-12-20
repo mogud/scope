@@ -50,7 +50,7 @@ fun Stroke(screen: *U32, colors: *U32, lo: I32, hi: I32, top: I32, end: I32, xx:
 }
 
 fun Plot(ch: I64, at: I64, stride: I64, mul: I64) {
-	asm("", "memory")
+	asm("memory") {}
 	let screen = board.FB as *U32
 	let data = if ch == 0 { signal.A } else { signal.B } as *I32
 	let dirty = if ch == 0 { OLD_A } else { OLD_B } as *I32

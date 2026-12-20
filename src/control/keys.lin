@@ -11,7 +11,7 @@ fun SetSource(var s: signal.State, v: I64) {
 }
 
 fun Nudge(var s: signal.State, delta: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	if s.source == signal.NOISE { return }
 	let bin = s.bin + delta
@@ -23,7 +23,7 @@ fun Nudge(var s: signal.State, delta: I64) {
 }
 
 fun Adjust(var s: signal.State, time: Bool, delta: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	if time {
 		let n = s.scale + delta
@@ -79,7 +79,7 @@ internal fun Key(var s: signal.State, code: I64) {
 }
 
 fun Pointer(var s: signal.State, x: I64, y: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	if y >= 550 && y < 589 {
 		if x >= 15 && x < 487 {

@@ -11,7 +11,7 @@
 这是两个独立编译的 Lin 程序。
 
 1. **`scope.elf`** 是 RV32IM 机器码。它在没有操作系统和 GC 的环境里产生模拟采样，捕获触发沿，计算频谱和测量值，绘制 1024×600 显存，再通过 `fw_cfg` 提交给 `ramfb`。
-2. **`scope.exe`** 是 Windows 原生应用。它通过 [@Embed](host/src/embedded.lin) 包含同一份 ELF，使用 [rv32](https://github.com/mogud/rv32/tree/30074e1e43a3164f28b50ca8dc4555b6e45eea6d) 解释执行机器指令，把客机的像素显示在原生窗口中，并通过 UART 转发输入。
+2. **`scope.exe`** 是 Windows 原生应用。它通过 [@Embed](host/src/embedded.lin) 包含同一份 ELF，使用 [rv32](https://github.com/mogud/rv32/tree/db5339da29d4e4327bd13757f7eeb561aaa985f5) 解释执行机器指令，把客机的像素显示在原生窗口中，并通过 UART 转发输入。
 
 图里的字、按钮、曲线、频谱和点击命中都由固件处理。信号来自软件模拟的 ADC，并未连接真实采集硬件。采样率是虚拟信号的时间尺度，桌面刷新速度取决于主机性能。
 
@@ -23,7 +23,7 @@ Linux x64 运行 `./scope`，窗口依赖 X11 或 XWayland。macOS ARM64 已交�
 
 ### 从源码构建
 
-需要 Git 和 [just](https://github.com/casey/just)。首次执行 `just setup` 时下载并校验官方 Lin 0.11.1，SDK 仅放在本项目的 `.lin/`。宿主通过 [lin.lock](host/lin.lock) 固定模拟器提交，无需事先克隆任何兄弟仓库。
+需要 Git 和 [just](https://github.com/casey/just)。首次执行 `just setup` 时下载并校验官方 Lin 0.18.0，SDK 仅放在本项目的 `.lin/`。宿主通过 [lin.lock](host/lin.lock) 固定模拟器提交，无需事先克隆任何兄弟仓库。
 
 ```sh
 git clone https://github.com/mogud/scope.git
@@ -77,7 +77,7 @@ lin build --bare --target riscv32-none --soft-float -o scope.elf
 
 [对比脚本](scripts/compare-qemu.sh) 向两台虚拟板发送同一个 `h` 字节，让固件从首次采集起保持冻结。接着分别导出图像，对 PPM 的全部字节执行 `cmp`。Linux 需要 `qemu-system-riscv32` 和 `timeout`，Windows 上的 `just compare` 使用默认 WSL 发行版运行参考端。此步骤独立于桌面版的构建和运行。
 
-用 Lin 0.11.1 编译后，Windows x64、Linux x64 和 QEMU 8.2.2 的 `virt` 上的冻结首帧 SHA-256 均为 `8c508256fb9448426dc8f80b8a6f66aefa8989fa283eae1421f9971667a8676f`。首帧使用仓库内的字模和内置信号种子。
+用 Lin 0.18.0 编译后，Windows x64、Linux x64 和 QEMU 8.2.2 的 `virt` 上的冻结首帧 SHA-256 均为 `b5bc2b2c0705c0c2997dffa0822dad5ad88a66792f046c12867e85fb0e736cc8`。首帧使用仓库内的字模和内置信号种子。
 
 如要单独在 QEMU 查看固件，可执行以下命令。按键从终端串口输入。
 

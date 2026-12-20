@@ -30,5 +30,5 @@ internal fun Report(var s: signal.State) {
 	fmt.WriteI64(var out, s.hold as I64)
 	fmt.WriteStr(var out, " demo=")
 	fmt.WriteI64(var out, s.demo as I64)
-	fmt.WriteLine(var out, "")
+	out.WriteByte(b'\n')
 }

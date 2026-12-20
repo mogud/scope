@@ -13,7 +13,7 @@ const PALETTE: I64 = 0x8060a000
 const HISTORY: I64 = 0x8060b000
 
 fun Graticule() {
-	asm("", "memory")
+	asm("memory") {}
 	lcd.Rect(LEFT, TOP, 701, 257, GLASS)
 	for i in 0..11 {
 		let x = LEFT + i * 70

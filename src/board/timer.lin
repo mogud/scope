@@ -26,7 +26,7 @@ fun OnTimer() {
 internal fun Init() {
 	arch.DisableIrq()
 	// li t0, 128 / csrs mie, t0，开启 MTIE。Lin 的内联汇编只提供部分 CSR 助记符。
-	asm(".word 0x08000293, 0x3042a073", "memory")
+	asm("memory") { .word 0x08000293, 0x3042a073 }
 }
 
 internal fun WaitFrame(start: I64, hold: Bool) {

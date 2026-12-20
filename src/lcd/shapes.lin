@@ -3,7 +3,7 @@
 @file:Unsafe
 
 internal fun Number(x: I64, y: I64, value: I64, places: I64, font: I64, color: I64) -> I64 {
-	asm("", "memory")
+	asm("memory") {}
 
 	var n = Abs(value)
 	var digits: Array[U8, 20] = Array.Zero()
@@ -28,7 +28,7 @@ internal fun Number(x: I64, y: I64, value: I64, places: I64, font: I64, color: I
 }
 
 internal fun Round(x: I64, y: I64, w: I64, h: I64, r: I64, color: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let radius = Min(r, Min(w >> 1, h >> 1))
 	Rect(x, y + radius, w, h - 2 * radius, color)
@@ -46,18 +46,18 @@ internal fun Round(x: I64, y: I64, w: I64, h: I64, r: I64, color: I64) {
 }
 
 internal fun Dot(x: I64, y: I64, r: I64, color: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	Round(x - r, y - r, r * 2 + 1, r * 2 + 1, r + 1, color)
 }
 
 internal fun Rule(x: I64, y: I64, w: I64, color: I64) {
-	asm("", "memory")
+	asm("memory") {}
 	Rect(x, y, w, 1, color)
 }
 
 internal fun Segment(x: I64, y: I64, xx: I64, yy: I64, thick: I64, color: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let dx = xx - x
 	let dy = yy - y

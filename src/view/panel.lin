@@ -31,14 +31,14 @@ fun Panel() {
 }
 
 fun Shortcut(x: I64, y: I64, key: String) {
-	asm("", "memory")
+	asm("memory") {}
 
 	lcd.Round(x, y, 20, 19, 4, 0x283c50)
 	lcd.Center(x + 10, y + 14, key, lcd.SMALL, SOFT)
 }
 
 fun Selector(x: I64, y: I64, active: Bool, label: String, c: I64, w: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let color = if active { c } else { MUTED }
 	lcd.Round(x, y, w, 26, 5, if active { lcd.Mix(SURFACE, c, 13) } else { KEY })
@@ -56,7 +56,7 @@ fun Toggle(var s: signal.State) {
 }
 
 fun Nudge(x: I64, y: I64, positive: Bool, active: Bool) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let c = if active { WHITE } else { 0x43566c }
 	lcd.Round(x, y, 32, 32, 6, KEY)
@@ -67,7 +67,7 @@ fun Nudge(x: I64, y: I64, positive: Bool, active: Bool) {
 }
 
 fun Dial(y: I64, value: I64, maximum: I64, isTime: Bool) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let scaled = if isTime { signal.Timebase(value) } else { signal.Division(value) }
 	let units = if isTime {
@@ -93,7 +93,7 @@ fun Dial(y: I64, value: I64, maximum: I64, isTime: Bool) {
 }
 
 fun Settings(var s: signal.State) {
-	asm("", "memory")
+	asm("memory") {}
 
 	Toggle(var s)
 	Shortcut(983, 387, "Z")
@@ -103,7 +103,7 @@ fun Settings(var s: signal.State) {
 }
 
 fun Reading(y: I64, value: I64, digits: I64, unit: String, color: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	lcd.Rect(798, y - 23, 204, 30, SURFACE)
 	var end = 800
@@ -117,7 +117,7 @@ fun Reading(y: I64, value: I64, digits: I64, unit: String, color: I64) {
 }
 
 fun Peak(hz: I64, db: I64, color: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	lcd.Rect(492, 397, 275, 28, BG)
 	if hz == 0 {

@@ -1,7 +1,7 @@
 [package]
 name = "linscope"
-version = "0.1.1"
+version = "0.1.2"
 entry = "src"
 
 [dependencies]
-rv32 = { git = "https://github.com/mogud/rv32.git", rev = "30074e1e43a3164f28b50ca8dc4555b6e45eea6d" }
+rv32 = { git = "https://github.com/mogud/rv32.git", rev = "db5339da29d4e4327bd13757f7eeb561aaa985f5" }

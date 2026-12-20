@@ -14,17 +14,27 @@ fun Save(b: ^machine.Board, bytes: List[U8], start: I64, frame: I64) -> Bool {
 		}
 	}
 	let name = ".lin/tmp/frames/" + I64ToString(1000 + frame) + ".ppm"
-	fs.WriteBytes(name, bytes)
+	match fs.WriteBytes(name, bytes) {
+		.Ok(_) => true
+		.Err(_) => false
+	}
 }
 
 pub fun Main() -> I64 {
 	let b = machine.New()
 	defer machine.Dispose(b)
-	if !machine.Boot(b, fs.ReadText(".lin/bin/scope.elf")) {
+	let image = match fs.ReadText(".lin/bin/scope.elf") {
+		.Ok(data) => data
+		.Err(_) => ""
+	}
+	if !machine.Boot(b, image) {
 		Println(b.reason)
 		return 1
 	}
-	if !fs.EnsureDir(".lin/tmp/frames") { return 1 }
+	match fs.EnsureDir(".lin/tmp/frames") {
+		.Ok(_) => {}
+		.Err(_) => return 1
+	}
 	let bytes: List[U8] = []
 	let header = "P6\n1024 600\n255\n"
 	for i in 0..header.Len() {

@@ -32,7 +32,7 @@ fun Header() {
 	lcd.Text(621, 33, "Virtual ADC", lcd.UI, SOFT)
 	lcd.Text(802, 33, "BARE METAL", lcd.SMALL, MUTED)
 	lcd.Rect(905, 16, 1, 23, 0x344557)
-	lcd.Center(964, 33, "Lin 0.11.1", lcd.MONO, WHITE)
+	lcd.Center(964, 33, "Lin 0.18.0", lcd.MONO, WHITE)
 	lcd.Text(20, 417, "Spectrum", lcd.UI, WHITE)
 	lcd.Round(101, 400, 39, 22, 4, 0x14394d)
 	lcd.Center(120, 416, "FFT", lcd.SMALL, BLUE)
@@ -51,7 +51,7 @@ fun Status(hold: Bool) {
 }
 
 fun Label(x: I64, y: I64, ch: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let c = Channel(ch)
 	lcd.Round(x, y, 47, 21, 5, if ch == 0 { 0x133732 } else { 0x3c3023 })
@@ -59,7 +59,7 @@ fun Label(x: I64, y: I64, ch: I64) {
 }
 
 fun Voltage(x: I64, y: I64, index: I64, c: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let value = signal.Division(index)
 	if value < 1000 {
@@ -72,7 +72,7 @@ fun Voltage(x: I64, y: I64, index: I64, c: I64) {
 }
 
 fun Time(x: I64, y: I64, index: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	let value = signal.Timebase(index)
 	if value < 1000 {

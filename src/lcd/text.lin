@@ -14,7 +14,7 @@ fun Key(c: I64, font: I64) -> I64 {
 }
 
 internal fun Width(s: String, font: I64) -> I64 {
-	asm("", "memory")
+	asm("memory") {}
 
 	let atlas = ATLAS
 	var w = 0
@@ -44,7 +44,7 @@ internal fun Glyph(x: I64, y: I64, c: I64, font: I64, color: I64) -> I64 {
 }
 
 internal fun Text(x: I64, y: I64, s: String, font: I64, color: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	var cx = x
 	for i in 0..s.Len() {
@@ -57,7 +57,7 @@ internal fun Right(x: I64, y: I64, s: String, font: I64, color: I64) {
 }
 
 internal fun Center(x: I64, y: I64, s: String, font: I64, color: I64) {
-	asm("", "memory")
+	asm("memory") {}
 
 	Text(x - (Width(s, font) >> 1), y, s, font, color)
 }
