@@ -1,12 +1,12 @@
 #!/bin/sh
 # Install an unmodified Lin SDK under .lin without touching PATH.
 set -eu
-version=0.18.0
+version=0.20.0
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64) platform=linux-x86_64; expected=2df65eef4a6c84e5762f2bf7d67537cce925345795131d9f1cd46edb70ee6ea8 ;;
-  Linux-aarch64) platform=linux-aarch64; expected=dfce3be0e1608336c4d100cd3204238f1a7a0ae4d1a86a15c1913a1f2a54682d ;;
-  Darwin-arm64) platform=macos-aarch64; expected=129f05882c72708102cd3c9015a1c599f20ba793c2d4d50a56455f3ca70036bc ;;
-  *) echo 'Unsupported host. Install Lin 0.18.0 manually.' >&2; exit 1 ;;
+  Linux-x86_64) platform=linux-x86_64; expected=9a69b633730b39b5c7476ca2f2f3ed387c8f5de9e5698dc0edd956a935237eec ;;
+  Linux-aarch64) platform=linux-aarch64; expected=5767edfebf0a4502e9327e0a459e7c685128235ec8d4ad6d2d151e00676cf2ee ;;
+  Darwin-arm64) platform=macos-aarch64; expected=51316424677cbb57f038fb639117453aea762cb3a6b8d18589b98aa1da437fd4 ;;
+  *) echo 'Unsupported host. Install Lin 0.20.0 manually.' >&2; exit 1 ;;
 esac
 pkg=lin-$version-$platform
 archive=.lin/tmp/$pkg.tar.gz
