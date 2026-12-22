@@ -119,7 +119,7 @@ pub fun Main() -> I64 {
 	if !Bake(dc, atlas, 2, "IBM Plex Sans SmBld", 21) { return 3 }
 	if !Bake(dc, atlas, 3, "IBM Plex Mono SmBld", 15) { return 3 }
 	if !Bake(dc, atlas, 4, "IBM Plex Mono SmBld", 27) { return 3 }
-	match fs.WriteBytes("src/lcd/instrument.atlas", atlas) {
+	match fs.WriteBytes("src/lcd/instrument.atlas", atlas.AsSlice()) {
 		.Ok(_) => 0
 		.Err(_) => 4
 	}

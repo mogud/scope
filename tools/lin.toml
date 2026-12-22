@@ -1,4 +1,5 @@
 [package]
 name = "scopefonts"
 version = "0.1.0"
+lin = ">=0.20.0"
 entry = "fonts"

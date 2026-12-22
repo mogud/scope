@@ -74,7 +74,7 @@ fun Root(n: I64) -> I64 {
 
 internal fun Analyze(var s: State) {
 	Trigger(var s)
-	let input = if s.channel == 0 { A } else { B } as *I32
+	let input = (if s.channel == 0 { A } else { B }) as *I32
 	var minimum = 4096
 	var maximum = -4096
 	var square = 0

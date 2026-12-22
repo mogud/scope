@@ -70,9 +70,9 @@ internal fun Present(id: I64) -> Bool {
 	BE(DESC + 4, 28)
 	BE(DESC + 8, 0)
 	BE(DESC + 12, CFG)
-	arch.Fence()
+	arch.Dsb()
 	VolatileWrite((PORT + 16) as *U32, 0 as U32)
 	VolatileWrite((PORT + 20) as *U32, Swap32(DESC))
-	arch.Fence()
+	arch.Dsb()
 	VolatileRead(DESC as *U32) == 0 as U32
 }

@@ -1,6 +1,6 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-version := "0.18.0"
+version := "0.20.0"
 sha256 := "0cc6078ffaf398b6332ec9bd5ebe5679afb0b1f73700c0f52fb8b345a62c1646"
 ext := if os() == "windows" { ".exe" } else { "" }
 local_lin := "./.lin/bin/lin" + ext

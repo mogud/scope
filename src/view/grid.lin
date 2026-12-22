@@ -155,7 +155,7 @@ fun Palette() {
 				a = (96 - i) * (96 - i) * 13 >> 12
 			}
 			let c = lcd.Mix(GLASS, main, lcd.Min(a, 64))
-			colors[ch * 128 + i] = if i < 7 { lcd.Mix(c, WHITE, 10) } else { c } as U32
+			colors[ch * 128 + i] = (if i < 7 { lcd.Mix(c, WHITE, 10) } else { c }) as U32
 		}
 	}
 	for i in 0..73 {

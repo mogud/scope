@@ -37,7 +37,7 @@ internal fun WaitFrame(start: I64, hold: Bool) {
 	VolatileWrite((COMPARE + 4) as *U32, 0xffffffffu32)
 	VolatileWrite(COMPARE as *U32, deadline as U32)
 	VolatileWrite((COMPARE + 4) as *U32, (deadline >> 32) as U32)
-	arch.Fence()
+	arch.Dsb()
 	// WFI 只需要本地 MTIE。唤醒后打开全局中断，避免在 WFI 前提前消费事件。
 	arch.Wfi()
 	arch.EnableIrq()

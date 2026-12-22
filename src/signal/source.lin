@@ -24,7 +24,7 @@ internal fun Capture(var s: State) {
 			v = if angle < 448i32 { 1250i32 } else { -1250i32 }
 		} else if mode == TRIANGLE as I32 {
 			let u = angle + 256i32 & 1023i32
-			v = if u < 512i32 { u } else { 1024i32 - u } * 6i32 - 1536i32
+			v = (if u < 512i32 { u } else { 1024i32 - u }) * 6i32 - 1536i32
 		} else {
 			v = (n - 32768i32) * 1420i32 >> 15i32
 		}

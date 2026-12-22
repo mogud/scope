@@ -14,7 +14,7 @@ fun Save(b: ^machine.Board, bytes: List[U8], start: I64, frame: I64) -> Bool {
 		}
 	}
 	let name = ".lin/tmp/frames/" + I64ToString(1000 + frame) + ".ppm"
-	match fs.WriteBytes(name, bytes) {
+	match fs.WriteBytes(name, bytes.AsSlice()) {
 		.Ok(_) => true
 		.Err(_) => false
 	}
