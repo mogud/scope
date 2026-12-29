@@ -1,9 +1,9 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-version := "0.20.0"
-sha256 := "aadd114754b9a4cc74491051e3ff1cb8df685349fdfebe84eabafe90a978ae88"
+version := "0.22.0-beta.3"
+sha256 := "001dce24ffa7cb64886fbee7dfdf9084e7f9d3410bae4b200ffffc84a0de9f35"
 ext := if os() == "windows" { ".exe" } else { "" }
-local_lin := "./.lin/bin/lin" + ext
+local_lin := "./.lin/sdk/" + version + "/bin/lin" + ext
 lin := if path_exists(local_lin) == "true" { local_lin } else { "lin" }
 nested_lin := if path_exists(local_lin) == "true" { "../" + local_lin } else { "lin" }
 
@@ -15,8 +15,8 @@ default:
 setup:
     @$ErrorActionPreference = 'Stop'; \
     $pkg = 'lin-{{version}}-windows-x86_64'; \
-    $zip = ".lin/tmp/$pkg.zip"; $stage = ".lin/tmp/sdk/$pkg"; \
-    New-Item -ItemType Directory -Force -Path .lin/bin,.lin/tmp/sdk | Out-Null; \
+    $zip = ".lin/tmp/$pkg.zip"; $sdk = ".lin/sdk/{{version}}"; \
+    New-Item -ItemType Directory -Force -Path .lin/bin,.lin/tmp,$sdk | Out-Null; \
     $sha = [System.Security.Cryptography.SHA256]::Create(); \
     $digest = { [BitConverter]::ToString($sha.ComputeHash([IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $zip).Path))).Replace('-', '') }; \
     if (!(Test-Path -LiteralPath $zip) -or (& $digest) -ne '{{sha256}}') { \
@@ -24,10 +24,8 @@ setup:
         curl.exe -fSL --retry 2 -o $zip $url; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE } \
     }; \
     if ((& $digest) -ne '{{sha256}}') { throw 'Lin release SHA-256 mismatch' }; \
-    $sha.Dispose(); tar.exe -xf $zip -C .lin/tmp/sdk; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; \
-    foreach ($dir in @('core', 'std', 'runtime')) { Copy-Item -LiteralPath "$stage/$dir" -Destination .lin -Recurse -Force }; \
-    Copy-Item -LiteralPath "$stage/bin/lin.exe" -Destination .lin/bin/lin.exe -Force; \
-    & './.lin/bin/lin.exe' version
+    $sha.Dispose(); tar.exe -xf $zip --strip-components=1 -C $sdk; if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; \
+    & "$sdk/bin/lin.exe" version
 
 
 [unix]

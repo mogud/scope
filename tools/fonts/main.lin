@@ -41,14 +41,14 @@ fun Wide(s: String, p: *U16) {
 }
 
 fun Bake(dc: I64, atlas: List[U8], index: I64, name: String, size: I64) -> Bool {
-	var family: Array[U16, 64] = Array.Zero()
+	let family: Array[U16, 64] = Array.Zero()
 	Wide(name, family.AsPtr())
 	let font = makeFont(-size as I32, 0, 0, 0, 600, 0, 0, 0, 1, 0, 0, 4, 0, family.AsPtr())
 	if font == 0 { return false }
 	defer drop(font)
 	let previous = chooseFont(dc, font)
 	defer chooseFont(dc, previous)
-	var actual: Array[U16, 64] = Array.Zero()
+	let actual: Array[U16, 64] = Array.Zero()
 	_ = face(dc, 64, actual.AsPtr())
 	for i in 0..name.Len() + 1 {
 		if actual[i] != family[i] {
@@ -56,21 +56,21 @@ fun Bake(dc: I64, atlas: List[U8], index: I64, name: String, size: I64) -> Bool 
 			return false
 		}
 	}
-	var mat: Array[I32, 4] = [65536, 0, 0, 65536]
-	var buf: Array[U8, 8192] = Array.Zero()
+	let mat: Array[I32, 4] = [65536, 0, 0, 65536]
+	let buf: Array[U8, 8192] = Array.Zero()
 	for c in 32..127 {
-		var gm: Array[I32, 5] = Array.Zero()
+		let gm: Array[I32, 5] = Array.Zero()
 		let n = glyph(dc, c as U32, if c == 32 { 0u32 } else { 6u32 }, gm.AsPtr(), 8192, buf.AsPtr(), mat.AsPtr())
 		if n > 8192 {
 			let err = lastError()
-			Println("glyph " + I64ToString(c) + " failed " + I64ToString(err as I64) + " w=" + I64ToString(gm[0] as I64))
+			Println("glyph " + c.ToString() + " failed " + (err as I64).ToString() + " w=" + (gm[0] as I64).ToString())
 			return false
 		}
 		let w = if c == 32 { 0 } else { gm[0] as I64 }
 		let h = if c == 32 { 0 } else { gm[1] as I64 }
 		let stride = w + 3 & ~3
 		if w > 48 || h > 48 || h * stride > 8192 {
-			Println("size " + I64ToString(w) + " " + I64ToString(h))
+			Println("size " + w.ToString() + " " + h.ToString())
 			return false
 		}
 		let key = (index * 95 + c - 32) * 8
@@ -87,20 +87,20 @@ fun Bake(dc: I64, atlas: List[U8], index: I64, name: String, size: I64) -> Bool 
 			for x in 0..w {
 				let a = buf[y * stride + x]
 				if a > 64 {
-					Println("gray " + I64ToString(c) + " " + I64ToString(a as I64))
+					Println("gray " + c.ToString() + " " + (a as I64).ToString())
 					return false
 				}
 				atlas.Push(a)
 			}
 		}
 	}
-	Println(name + " " + I64ToString(size) + "px / " + I64ToString(atlas.Len()) + " bytes")
+	Println(name + " " + size.ToString() + "px / " + atlas.Len().ToString() + " bytes")
 	true
 }
 
 pub fun Main() -> I64 {
-	var sans: Array[U16, 160] = Array.Zero()
-	var mono: Array[U16, 160] = Array.Zero()
+	let sans: Array[U16, 160] = Array.Zero()
+	let mono: Array[U16, 160] = Array.Zero()
 	Wide(".lin/tmp/fonts/IBMPlexSans-SemiBold.ttf", sans.AsPtr())
 	Wide(".lin/tmp/fonts/IBMPlexMono-SemiBold.ttf", mono.AsPtr())
 	if addFont(sans.AsPtr(), 16, 0) < 1 { return 1 }

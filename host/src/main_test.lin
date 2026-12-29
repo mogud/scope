@@ -2,7 +2,6 @@
 @file:When(BuildTarget.IS_TEST)
 
 import std.testing
-import std.strings
 import rv32.src.machine
 
 fun Start(t: ^testing.Test) -> ^machine.Board {

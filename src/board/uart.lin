@@ -3,18 +3,19 @@
 @file:Unsafe
 
 import core.fmt
+import core.mem
 
 internal struct Serial {}
 
 def Serial: fmt.ByteWriter {
 	pub fun WriteByte(var self, b: U8) {
-		for VolatileRead(0x10000005 as *U8) as I64 & 32 == 0 {
+		for mem.VolatileRead(0x10000005 as *U8) as I64 & 32 == 0 {
 		}
-		VolatileWrite(0x10000000 as *U8, b)
+		mem.VolatileWrite(0x10000000 as *U8, b)
 	}
 }
 
 internal fun Read() -> I64 {
-	if VolatileRead(0x10000005 as *U8) as I64 & 1 == 0 { return -1 }
-	VolatileRead(0x10000000 as *U8) as I64
+	if mem.VolatileRead(0x10000005 as *U8) as I64 & 1 == 0 { return -1 }
+	mem.VolatileRead(0x10000000 as *U8) as I64
 }
