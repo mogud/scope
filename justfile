@@ -1,7 +1,7 @@
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-Command"]
 
-version := "0.22.0-beta.3"
-sha256 := "001dce24ffa7cb64886fbee7dfdf9084e7f9d3410bae4b200ffffc84a0de9f35"
+version := "0.22.0-rc.1"
+sha256 := "2ab2d007149a29bce6b203a428eb5ad2f8de50ca62dde50ddc2a6ba0bef38f01"
 ext := if os() == "windows" { ".exe" } else { "" }
 local_lin := "./.lin/sdk/" + version + "/bin/lin" + ext
 lin := if path_exists(local_lin) == "true" { local_lin } else { "lin" }

@@ -23,7 +23,7 @@ Linux x64 运行 `./scope`，窗口依赖 X11 或 XWayland。macOS ARM64 已交�
 
 ### 从源码构建
 
-需要 Git 和 [just](https://github.com/casey/just)。首次执行 `just setup` 时下载并校验官方 Lin 0.22.0-beta.3，SDK 仅放在本项目的 `.lin/`。宿主通过 [host/lin.toml](host/lin.toml) 的本地路径依赖 `rv32`，请将 [mogud/rv32](https://github.com/mogud/rv32) 和 `scope` 放在同一父目录。
+需要 Git 和 [just](https://github.com/casey/just)。首次执行 `just setup` 时下载并校验官方 Lin 0.22.0-rc.1，SDK 仅放在本项目的 `.lin/`。宿主通过 [host/lin.toml](host/lin.toml) 的本地路径依赖 `rv32`，请将 [mogud/rv32](https://github.com/mogud/rv32) 和 `scope` 放在同一父目录。
 
 ```sh
 git clone https://github.com/mogud/scope.git
