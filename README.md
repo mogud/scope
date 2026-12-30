@@ -11,7 +11,7 @@
 这是两个独立编译的 Lin 程序。
 
 1. **`scope.elf`** 是 RV32IM 机器码。它在没有操作系统和 GC 的环境里产生模拟采样，捕获触发沿，计算频谱和测量值，绘制 1024×600 显存，再通过 `fw_cfg` 提交给 `ramfb`。
-2. **`scope.exe`** 是 Windows 原生应用。它通过 [@Embed](host/src/embedded.lin) 包含同一份 ELF，使用 [rv32](https://github.com/mogud/rv32/tree/db5339da29d4e4327bd13757f7eeb561aaa985f5) 解释执行机器指令，把客机的像素显示在原生窗口中，并通过 UART 转发输入。
+2. **`scope.exe`** 是 Windows 原生应用。它通过 [@Embed](host/src/embedded.lin) 包含同一份 ELF，使用 [rv32](https://github.com/mogud/rv32/tree/v0.1.4) 解释执行机器指令，把客机的像素显示在原生窗口中，并通过 UART 转发输入。
 
 图里的字、按钮、曲线、频谱和点击命中都由固件处理。信号来自软件模拟的 ADC，并未连接真实采集硬件。采样率是虚拟信号的时间尺度，桌面刷新速度取决于主机性能。
 
@@ -23,7 +23,7 @@ Linux x64 运行 `./scope`，窗口依赖 X11 或 XWayland。macOS ARM64 已交�
 
 ### 从源码构建
 
-需要 Git 和 [just](https://github.com/casey/just)。首次执行 `just setup` 时下载并校验官方 Lin 0.22.0-rc.1，SDK 仅放在本项目的 `.lin/`。宿主通过 [host/lin.toml](host/lin.toml) 的本地路径依赖 `rv32`，请将 [mogud/rv32](https://github.com/mogud/rv32) 和 `scope` 放在同一父目录。
+需要 Git 和 [just](https://github.com/casey/just)。首次执行 `just setup` 时下载并校验官方 Lin 0.22.0-rc.2，SDK 仅放在本项目的 `.lin/`。宿主通过 [host/lin.toml](host/lin.toml) 的本地路径依赖 `rv32`，请将 [mogud/rv32](https://github.com/mogud/rv32) 和 `scope` 放在同一父目录。
 
 ```sh
 git clone https://github.com/mogud/scope.git
