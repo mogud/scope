@@ -1,5 +1,5 @@
 //! 顶栏、图例、频谱标题与静态图标。数字全部由固件根据采集参数绘制。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 import src.lcd

@@ -1,5 +1,5 @@
 //! 底部信号发生器。四个波形、频率、保持和自动演示都能通过物理按键操作。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 import src.lcd

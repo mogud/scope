@@ -1,5 +1,5 @@
 //! 面板配色、分区和波形栅格的几何参数。
-@file:NoGC
+@file:NoGc
 
 const BG: I64 = 0x0b1421
 const SURFACE: I64 = 0x111e2d

@@ -1,5 +1,5 @@
 //! 面板输入与真实设备一样由固件解释。改变显示设置不会丢弃 HOLD 时的采样。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 import src.signal

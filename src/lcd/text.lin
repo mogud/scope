@@ -1,5 +1,5 @@
 //! 只读字模。每个条目 8 字节，依次为偏移、宽高、原点和进位。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 internal const SMALL: I64 = 0

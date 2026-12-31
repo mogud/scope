@@ -1,5 +1,5 @@
 //! 1024 点基 2 定点 FFT。去直流后乘 Hann 窗，各级蝶形右移一位，避免溢出。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 fun Transform(input: *I32, avg: I64) {

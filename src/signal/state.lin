@@ -1,5 +1,5 @@
 //! 以 mV 为基本单位。信号源和采样通道均在客机内，没有与桌面应用共享的状态。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 internal const SAMPLES: I64 = 1024

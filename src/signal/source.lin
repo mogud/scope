@@ -1,5 +1,5 @@
 //! 确定性的双通道虚拟 ADC。每帧有独立噪声，CH2 是缓慢移相的倍频参考。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 internal fun Capture(var s: State) {

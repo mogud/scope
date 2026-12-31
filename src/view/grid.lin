@@ -1,5 +1,5 @@
 //! 固定的刻度和栅格只画一次，之后仅恢复两根轨迹占用的列片段。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 import src.board

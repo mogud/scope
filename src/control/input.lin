@@ -1,5 +1,5 @@
 //! UART 按字节接收，支持跨帧到达的 SGR 像素鼠标包 ESC [ < 0 ; x ; y M。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 import src.board

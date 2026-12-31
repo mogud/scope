@@ -1,5 +1,5 @@
 //! 仅在首帧和配置变更时输出测量结果，便于串口联调和自动回归。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 import core.fmt

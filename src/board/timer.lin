@@ -1,5 +1,5 @@
 //! virt 单核机器定时器。mtime 以 10 MHz 计数，低功耗等待下一次采集。
-@file:NoGC
+@file:NoGc
 @file:Unsafe
 
 import core.arch
